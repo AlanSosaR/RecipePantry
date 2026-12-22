@@ -3,11 +3,11 @@
  * Soporte Offline Total + Sync Background
  */
 
-const VERSION = 'v1134';
-const BUILD_ID = 'v1134';
-const CACHE_NAME = `recipe-pantry-v1134`;
-const STATIC_CACHE = 'static-v1134';
-const DATA_CACHE = 'data-v1134';
+const VERSION = 'v1145';
+const BUILD_ID = 'v1145';
+const CACHE_NAME = `recipe-pantry-v1145`;
+const STATIC_CACHE = 'static-v1145';
+const DATA_CACHE = 'data-v1145';
 const STORAGE_IMG_CACHE = 'rp-storage-images-v1';
 // Recursos esenciales para la App Shell
 const STATIC_RESOURCES = [

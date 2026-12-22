@@ -37,8 +37,9 @@ class ProfileManager {
 
         // 2. Cargar prefijos personalizados (Desactivado)
 
-        // 3. Cargar datos del usuario
+        // 3. Cargar datos del usuario y estadísticas rápidas
         this.loadUserData();
+        this.loadQuickStats();
 
         // 4. Event Listeners
         if (this.btnSave) {
@@ -280,11 +281,69 @@ class ProfileManager {
             });
         }
 
+        // Sincronizar Hero moderno (nombre, título, email e idioma)
+        const badgeEl = document.getElementById('profile-hero-badge');
+        const nameEl = document.getElementById('profile-hero-name');
+        const emailEl = document.getElementById('profile-hero-email');
+        const langStatEl = document.getElementById('profile-stat-lang');
+
+        if (badgeEl) badgeEl.textContent = user.prefix || 'Chef';
+        if (nameEl) {
+            const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim();
+            nameEl.textContent = fullName || user.email || 'Chef';
+        }
+        if (emailEl) emailEl.textContent = user.email || '';
+        if (langStatEl) {
+            const lang = window.i18n ? window.i18n.getLang() : 'es';
+            langStatEl.textContent = lang === 'en' ? 'English' : 'Español';
+        }
+
         // Sincronizar con el sidebar si está presente (v201 fix)
         if (window.updateGlobalUserUI) {
             window.updateGlobalUserUI();
             // Re-sync after a short delay for safety in profile view
             setTimeout(() => window.updateGlobalUserUI(), 500);
+        }
+    }
+
+    async loadQuickStats() {
+        const recipesEl = document.getElementById('profile-stat-recipes');
+        const foldersEl = document.getElementById('profile-stat-folders');
+        if (!recipesEl && !foldersEl) return;
+
+        try {
+            if (window.db && typeof window.db.getMyRecipes === 'function') {
+                const res = await window.db.getMyRecipes();
+                const list = Array.isArray(res) ? res : (res?.recipes || []);
+                if (recipesEl) {
+                    recipesEl.textContent = String(list.length);
+                }
+            }
+            if (window.db && typeof window.db.getMyFolders === 'function') {
+                const foldersRes = await window.db.getMyFolders();
+                const folders = Array.isArray(foldersRes) ? foldersRes : (foldersRes?.folders || []);
+                if (foldersEl) {
+                    foldersEl.textContent = String(folders.length);
+                }
+            }
+        } catch (err) {
+            console.warn('No se pudieron cargar estadísticas rápidas del perfil:', err);
+        }
+    }
+
+    toggleQuickLanguage() {
+        if (!window.i18n) return;
+        const current = window.i18n.getLang ? window.i18n.getLang() : 'es';
+        const next = current === 'en' ? 'es' : 'en';
+        if (typeof window.i18n.setLang === 'function') {
+            window.i18n.setLang(next);
+        } else if (typeof window.i18n.applyLanguage === 'function') {
+            localStorage.setItem('app_lang', next);
+            window.i18n.applyLanguage(next);
+        }
+        const langStatEl = document.getElementById('profile-stat-lang');
+        if (langStatEl) {
+            langStatEl.textContent = next === 'en' ? 'English' : 'Español';
         }
     }
 
