@@ -28,8 +28,19 @@
 
             this.updateAvatar(user);
 
+            // Mostrar enlace exclusivo Usuarios en el sidebar solo para Super Admin
+            const navItemUsers = document.getElementById('navItemUsers');
+            if (navItemUsers) {
+                const email = (user?.email || window.authManager?.session?.user?.email || '').toLowerCase().trim();
+                navItemUsers.classList.toggle('hidden', email !== 'alansosa225@gmail.com');
+            }
+
             if (window.notificationManager && typeof window.notificationManager.init === 'function') {
                 window.notificationManager.init().catch(e => console.warn('Notif init:', e));
+            }
+
+            if (typeof this.initPullToRefresh === 'function') {
+                this.initPullToRefresh();
             }
 
             const path = window.location.pathname;
@@ -3293,10 +3304,116 @@
         // --- Utils ---
         showLoading(show) {
             const loader = document.getElementById('loading-state');
-            if (loader) loader.style.display = show ? 'flex' : 'none';
+            if (loader) {
+                loader.style.display = show ? 'block' : 'none';
+            }
             
             const form = document.getElementById('editor-form');
             if (form && !show) form.style.display = 'flex';
+        }
+
+        initPullToRefresh() {
+            if (this._ptrBound) return;
+            const grid = document.getElementById('notes-grid');
+            if (!grid) return; // Solo en la vista principal de lista de notas
+            const container = document.querySelector('.main-content') || document.scrollingElement || document.documentElement;
+            this._ptrBound = true;
+
+            let startY = 0;
+            let pulling = false;
+            let isRefreshing = false;
+            const threshold = 70;
+
+            const getScrollTop = () => {
+                if (container && container.scrollTop > 0) return container.scrollTop;
+                return window.scrollY || document.documentElement.scrollTop || 0;
+            };
+
+            const onStart = (e) => {
+                if (isRefreshing) return;
+                if (getScrollTop() <= 0 && e.touches && e.touches.length === 1) {
+                    startY = e.touches[0].pageY;
+                    pulling = true;
+                } else {
+                    pulling = false;
+                }
+            };
+
+            const onEnd = async (e) => {
+                if (!pulling || isRefreshing) return;
+                pulling = false;
+                const y = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].pageY : startY;
+                const diff = y - startY;
+                if (diff <= threshold || getScrollTop() > 0) return;
+
+                isRefreshing = true;
+                this.showFullPageSkeleton();
+                const minDuration = new Promise(resolve => setTimeout(resolve, 450));
+                try {
+                    if (typeof this.loadNotes === 'function') {
+                        await this.loadNotes();
+                    }
+                    await minDuration;
+                } catch (err) {
+                    console.warn('Error refreshing notes:', err);
+                    await minDuration;
+                } finally {
+                    this.hideFullPageSkeleton();
+                    isRefreshing = false;
+                }
+            };
+
+            window.addEventListener('touchstart', onStart, { passive: true });
+            window.addEventListener('touchend', onEnd, { passive: true });
+        }
+
+        showFullPageSkeleton() {
+            const existing = document.getElementById('m3PageSkeletonOverlay');
+            if (existing) existing.remove();
+
+            const inner = (window.utils && window.utils.getSkeletonHtml)
+                ? window.utils.getSkeletonHtml('notes', 5)
+                : '';
+
+            const overlay = document.createElement('div');
+            overlay.id = 'm3PageSkeletonOverlay';
+            overlay.className = 'm3-page-skeleton-overlay';
+            overlay.setAttribute('role', 'status');
+            overlay.setAttribute('aria-live', 'polite');
+            overlay.setAttribute('aria-label', 'Actualizando notas...');
+
+            const headerEl = document.querySelector('.top-header, .topbar, .mobile-header, header');
+            if (headerEl) {
+                const rect = headerEl.getBoundingClientRect();
+                if (rect.bottom > 0 && rect.bottom < 160) {
+                    overlay.style.top = `${Math.ceil(rect.bottom)}px`;
+                }
+            }
+            const mainEl = document.querySelector('.main-content');
+            if (mainEl) {
+                const mRect = mainEl.getBoundingClientRect();
+                if (mRect.left > 0) {
+                    overlay.style.left = `${Math.floor(mRect.left)}px`;
+                }
+            }
+
+            overlay.innerHTML = `
+                <div class="m3-page-skeleton-body" aria-hidden="true">
+                    <div class="m3-skeleton m3-skeleton-title" style="width: 110px; height: 28px;"></div>
+                    <div class="m3-skeleton m3-skeleton-text" style="width: 70%; height: 13px;"></div>
+                    ${inner}
+                </div>
+            `;
+            document.body.classList.add('is-page-refreshing');
+            document.body.appendChild(overlay);
+        }
+
+        hideFullPageSkeleton() {
+            document.body.classList.remove('is-page-refreshing');
+            const overlay = document.getElementById('m3PageSkeletonOverlay');
+            if (!overlay) return;
+            overlay.classList.add('is-hiding');
+            setTimeout(() => overlay.remove(), 260);
         }
 
         renderSearchSuggestions(query) {

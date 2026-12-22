@@ -24,7 +24,7 @@
             align-items: center;
             gap: 10px;
             background: #ffffff;
-            color: #10B981;
+            color: #111827;
             border-radius: 14px;
             padding: 12px 20px;
             font-size: 14px;
@@ -46,14 +46,14 @@
             color: #EF4444;
         }
         .toast-error {
-            color: #EF4444;
+            color: #111827;
             border-color: rgba(239, 68, 68, 0.2);
         }
         .toast-info .material-symbols-outlined {
             color: #10B981;
         }
         .toast-info {
-            color: #10B981;
+            color: #111827;
         }
         .toast-message {
             flex: 1;
@@ -478,14 +478,141 @@ window.utils.getContainedLoaderHtml = (text, i18nKey = 'loadingRecipes') => {
 
     const label = text || defaultLabel;
     const i18nAttr = i18nKey ? ` data-i18n="${i18nKey}"` : '';
+    let currentVariant = 'generic';
+    try {
+        const viewParam = (new URLSearchParams(window.location.search).get('view') || '').toLowerCase();
+        if (viewParam === 'suppliers') currentVariant = 'suppliers';
+        else if (viewParam === 'notes' || viewParam === 'notas') currentVariant = 'notes';
+        else if (viewParam === 'tasks') currentVariant = 'tasks';
+        else if (viewParam === 'recipes' || viewParam === 'favorites' || viewParam === 'shared' || !viewParam) currentVariant = 'recipes';
+    } catch (e) {}
+
     return `
-        <div class="m3-contained-loader-wrapper" role="status" aria-live="polite">
-            <m3-loading-indicator contained size="48"></m3-loading-indicator>
-            <span class="m3-loading-text"${i18nAttr}>${label}</span>
+        <div class="m3-skeleton-wrapper" role="status" aria-live="polite" aria-label="${label}">
+            ${window.utils.getSkeletonHtml(currentVariant, currentVariant === 'recipes' ? 6 : 5)}
+            <span class="sr-only"${i18nAttr}>${label}</span>
         </div>
     `;
 };
 window.getContainedLoaderHtml = window.utils.getContainedLoaderHtml;
+
+/**
+ * Generador global de Skeleton Loaders (Material 3 Expressive - Stable Layouts)
+ * Ref: https://m3.material.io/styles/motion/transitions/applying-transitions
+ */
+window.utils.getSkeletonHtml = function(variant = 'recipes', count = 6) {
+    const safeCount = Math.max(1, Math.min(12, parseInt(count, 10) || 6));
+    const items = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+
+    if (variant === 'metrics') {
+        return items(3, () => `
+            <div class="m3-skeleton-metric-card">
+                <div class="m3-skeleton m3-skeleton-title" style="width: 44%; margin: 0 auto 8px auto;"></div>
+                <div class="m3-skeleton m3-skeleton-text" style="width: 72%; margin: 0 auto;"></div>
+            </div>
+        `);
+    }
+
+    if (variant === 'suppliers') {
+        return `
+            <div class="m3-skeleton-list" aria-hidden="true">
+                ${items(safeCount, () => `
+                    <div class="m3-skeleton-row">
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 48px; height: 48px;"></div>
+                        <div class="m3-skeleton-row-body">
+                            <div class="m3-skeleton m3-skeleton-title" style="width: 52%;"></div>
+                            <div class="m3-skeleton m3-skeleton-pill" style="width: 118px; height: 22px; margin-top: 8px;"></div>
+                        </div>
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 28px; height: 28px;"></div>
+                    </div>
+                `)}
+            </div>
+        `;
+    }
+
+    if (variant === 'products') {
+        return `
+            <div class="m3-skeleton-list" aria-hidden="true">
+                ${items(safeCount, () => `
+                    <div class="m3-skeleton-row">
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 48px; height: 48px;"></div>
+                        <div class="m3-skeleton-row-body">
+                            <div class="m3-skeleton m3-skeleton-text" style="width: 68%; height: 15px;"></div>
+                            <div class="m3-skeleton m3-skeleton-text" style="width: 42%; height: 12px; margin-top: 8px;"></div>
+                        </div>
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 24px; height: 24px;"></div>
+                    </div>
+                `)}
+            </div>
+        `;
+    }
+
+    if (variant === 'users') {
+        return `
+            <div class="m3-skeleton-list" aria-hidden="true">
+                ${items(safeCount, () => `
+                    <div class="m3-skeleton-row">
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 44px; height: 44px;"></div>
+                        <div class="m3-skeleton-row-body">
+                            <div class="m3-skeleton m3-skeleton-text" style="width: 45%; height: 15px;"></div>
+                            <div class="m3-skeleton m3-skeleton-text" style="width: 62%; height: 12px; margin-top: 6px;"></div>
+                        </div>
+                        <div class="m3-skeleton m3-skeleton-pill" style="width: 72px; height: 26px;"></div>
+                    </div>
+                `)}
+            </div>
+        `;
+    }
+
+    if (variant === 'notes' || variant === 'tasks') {
+        return `
+            <div class="m3-skeleton-list" aria-hidden="true">
+                ${items(safeCount, (i) => `
+                    <div class="m3-skeleton-card">
+                        <div class="m3-skeleton m3-skeleton-title" style="width: ${55 + (i % 3) * 12}%;"></div>
+                        <div class="m3-skeleton m3-skeleton-text" style="width: 90%; margin-top: 10px;"></div>
+                        <div class="m3-skeleton m3-skeleton-text" style="width: ${65 + (i % 2) * 18}%; margin-top: 6px;"></div>
+                    </div>
+                `)}
+            </div>
+        `;
+    }
+
+    if (variant === 'generic') {
+        return `
+            <div class="m3-skeleton-generic" aria-hidden="true">
+                <div class="m3-skeleton m3-skeleton-hero"></div>
+                <div class="m3-skeleton m3-skeleton-title" style="width: 60%; margin-top: 16px;"></div>
+                <div class="m3-skeleton m3-skeleton-text" style="width: 85%; margin-top: 10px;"></div>
+                <div style="display: flex; gap: 10px; margin-top: 14px;">
+                    <div class="m3-skeleton m3-skeleton-pill" style="width: 96px; height: 32px;"></div>
+                    <div class="m3-skeleton m3-skeleton-pill" style="width: 120px; height: 32px;"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Default: 'recipes' grid (matches RecipePantry dashboard card layout)
+    return `
+        <div class="m3-skeleton-recipes-grid" aria-hidden="true">
+            ${items(safeCount, (i) => `
+                <div class="m3-skeleton-recipe-card">
+                    <div class="m3-skeleton-recipe-head">
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 38px; height: 38px;"></div>
+                        <div class="m3-skeleton m3-skeleton-title" style="width: ${52 + (i % 3) * 12}%;"></div>
+                    </div>
+                    <div class="m3-skeleton m3-skeleton-text" style="width: 88%; margin-top: 12px;"></div>
+                    <div class="m3-skeleton m3-skeleton-text" style="width: ${56 + (i % 2) * 20}%; margin-top: 8px;"></div>
+                    <div class="m3-skeleton-recipe-foot">
+                        <div class="m3-skeleton m3-skeleton-pill" style="width: 82px; height: 24px;"></div>
+                        <div class="m3-skeleton m3-skeleton-circle" style="width: 28px; height: 28px;"></div>
+                    </div>
+                </div>
+            `)}
+        </div>
+    `;
+};
+window.getSkeletonHtml = window.utils.getSkeletonHtml;
 
 /**
  * Detector universal de subtítulos / secciones de recetas (ej. "1. DOUGH (MASA):", "2. TOPPING / CRUST:")

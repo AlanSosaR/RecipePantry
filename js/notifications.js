@@ -177,7 +177,8 @@ class NotificationManager {
                 }
                 const isMenu = n.type === 'menu_shared';
                 const isNote = n.type === 'note_shared';
-                const isBatch = n.type === 'recipes_shared' || (Array.isArray(meta.recipe_ids) && meta.recipe_ids.length > 1);
+                const isFolder = n.type === 'folder_shared' || Boolean(meta.folder_name);
+                const isBatch = !isFolder && (n.type === 'recipes_shared' || (Array.isArray(meta.recipe_ids) && meta.recipe_ids.length > 1));
                 const batchCount = meta.recipe_count || (Array.isArray(meta.recipe_ids) ? meta.recipe_ids.length : 1);
                 const restaurantName = meta.restaurant_name || (isEn ? 'Restaurant Menu' : 'Carta de Restaurante');
                 const noteTitle = meta.note_title || (isEn ? 'Shared Note' : 'Nota compartida');
@@ -188,7 +189,7 @@ class NotificationManager {
                     id: n.id,
                     recipeId: n.recipe_id,
                     recipeName: isMenu ? restaurantName : (isNote ? noteTitle : (isBatch ? batchTitle : (recipeName || (isEn ? 'Shared Recipe' : 'Receta compartida')))),
-                    type: isBatch ? 'recipes_shared' : (n.type || 'recipe_shared'),
+                    type: isFolder ? 'folder_shared' : (isBatch ? 'recipes_shared' : (n.type || 'recipe_shared')),
                     noteId: noteId,
                     noteTitle: noteTitle,
                     metadata: meta,
@@ -265,7 +266,8 @@ class NotificationManager {
                         try { meta = JSON.parse(meta); } catch (e) { meta = {}; }
                     }
                     const isMenu = nType === 'menu_shared';
-                    const isBatch = nType === 'recipes_shared' || (Array.isArray(meta.recipe_ids) && meta.recipe_ids.length > 1);
+                    const isFolder = nType === 'folder_shared' || Boolean(meta.folder_name);
+                    const isBatch = !isFolder && (nType === 'recipes_shared' || (Array.isArray(meta.recipe_ids) && meta.recipe_ids.length > 1));
                     const batchCount = meta.recipe_count || (Array.isArray(meta.recipe_ids) ? meta.recipe_ids.length : 1);
                     const batchTitle = isEn ? `${batchCount} Shared recipes` : `${batchCount} Recetas compartidas`;
                     const restaurantName = meta.restaurant_name || (isEn ? 'Restaurant Menu' : 'Carta de Restaurante');
@@ -273,7 +275,7 @@ class NotificationManager {
                         id: payload.new.id,
                         recipeId: payload.new.recipe_id,
                         recipeName: isMenu ? restaurantName : (isBatch ? batchTitle : (isEn ? 'Loading recipe...' : 'Cargando receta...')),
-                        type: isBatch ? 'recipes_shared' : nType,
+                        type: isFolder ? 'folder_shared' : (isBatch ? 'recipes_shared' : nType),
                         folderName: meta.folder_name || '',
                         recipeIds: Array.isArray(meta.recipe_ids) ? meta.recipe_ids : (payload.new.recipe_id ? [payload.new.recipe_id] : []),
                         recipeCount: meta.recipe_count || (Array.isArray(meta.recipe_ids) ? meta.recipe_ids.length : 1),
@@ -457,6 +459,27 @@ class NotificationManager {
     addTrailNotification(userName, force = false) {
         if (!this.isReady) {
             this.pendingNotifications.push(() => this.addTrailNotification(userName, force));
+            return;
+        }
+
+        const excludedTrailEmails = ['cloudtkevin90@gmail.com'];
+        let currentEmail = '';
+        try {
+            currentEmail = (
+                window.authManager?.currentUser?.email ||
+                window.authManager?.session?.user?.email ||
+                (JSON.parse(localStorage.getItem('recipe_pantry_user_profile') || '{}').email) ||
+                ''
+            ).toLowerCase().trim();
+        } catch (e) {}
+        if (
+            (currentEmail && excludedTrailEmails.includes(currentEmail)) ||
+            window.tasksManager?.isExcludedFromTrailNotifications?.()
+        ) {
+            this.notifications = this.notifications.filter(
+                n => n.id !== 'trail-reminder-1' && n.type !== 'trail_reminder'
+            );
+            this.updateBadge({ preserveOpenMenu: true });
             return;
         }
 
@@ -1864,7 +1887,6 @@ class NotificationManager {
             }
 
             const isEn = window.i18n && window.i18n.getLang() === 'en';
-            window.utils.showToast(isEn ? 'Saving folder and all recipes...' : 'Guardando carpeta y todas las recetas...', 'info');
 
             // 1. Crear la carpeta en las carpetas personales del usuario para que aparezca en el menú y pestañas
             if (folderName && window.db && typeof window.db.createFolder === 'function') {
@@ -1874,6 +1896,50 @@ class NotificationManager {
                     console.warn('⚠️ Error registrando carpeta en db:', cfErr);
                 }
             }
+
+            // 1b. Si es una carpeta colaborativa en vivo (shared_folder_members), aceptar membresía sin duplicar recetas
+            let isCollaborative = false;
+            if (folderName && window.supabaseClient) {
+                const { data: membership } = await window.supabaseClient
+                    .from('shared_folder_members')
+                    .select('id, status')
+                    .eq('user_id', user.id)
+                    .ilike('folder_name', folderName.trim())
+                    .maybeSingle();
+
+                if (membership?.id) {
+                    isCollaborative = true;
+                    await window.supabaseClient
+                        .from('shared_folder_members')
+                        .update({ status: 'accepted' })
+                        .eq('id', membership.id);
+
+                    await window.supabaseClient
+                        .from('notifications')
+                        .update({ leido: true })
+                        .eq('id', notificationId);
+
+                    this.notifications = this.notifications.filter(n => n.id !== notificationId);
+                    this.updateBadge();
+                    if (this.menu && !this.menu.classList.contains('hidden')) {
+                        this.renderMenu();
+                    }
+
+                    if (window.dashboard && typeof window.dashboard.loadRecipes === 'function') {
+                        await window.dashboard.loadRecipes({ forceRefresh: true });
+                    }
+
+                    window.utils.showToast(
+                        isEn
+                            ? `Joined shared folder <span style="color:var(--primary-dark,#047857);font-weight:700;">${folderName}</span>`
+                            : `Te uniste a la carpeta compartida <span style="color:var(--primary-dark,#047857);font-weight:700;">${folderName}</span>`,
+                        'success'
+                    );
+                    return;
+                }
+            }
+
+            window.utils.showToast(isEn ? 'Saving folder and all recipes...' : 'Guardando carpeta y todas las recetas...', 'info');
 
             let successCount = 0;
             for (const rId of recipeIds) {

@@ -1028,11 +1028,15 @@
             if (filtered.length === 0) {
                 if (this.isLoading && !this._hasSyncedOnce) {
                     mount.innerHTML = `
-                        <div style="text-align: center; padding: 48px 20px;">
-                            <div class="spinner-sm" style="margin: 0 auto 12px auto;"></div>
-                            <p style="color: var(--text-secondary); font-size: 13.5px; font-family: var(--font-display);">
-                                ${isEn ? 'Loading suppliers and catalog...' : 'Cargando proveedores y catálogo...'}
-                            </p>
+                        <div class="m3-skeleton-wrapper" role="status" aria-live="polite" aria-label="${isEn ? 'Loading suppliers and catalog...' : 'Cargando proveedores y catálogo...'}">
+                            ${window.utils && window.utils.getSkeletonHtml ? window.utils.getSkeletonHtml('suppliers', 5) : `
+                                <div style="text-align: center; padding: 48px 20px;">
+                                    <div class="spinner-sm" style="margin: 0 auto 12px auto;"></div>
+                                    <p style="color: var(--text-secondary); font-size: 13.5px; font-family: var(--font-display);">
+                                        ${isEn ? 'Loading suppliers and catalog...' : 'Cargando proveedores y catálogo...'}
+                                    </p>
+                                </div>
+                            `}
                         </div>
                     `;
                     return;
@@ -1973,13 +1977,16 @@
                      tabindex="0"
                      style="cursor: pointer; ${isActive ? "background: #e8f7f0;" : ""}">
                     <!-- 1. Foto / Avatar Circular Protagónico del Producto -->
-                    <div class="product-avatar-wrap" style="width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; position: relative;">
+                    <div class="product-avatar-wrap" style="width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; position: relative; background: #e8f7f0;">
                         ${item.image_url ? `
                             <img referrerpolicy="no-referrer" src="${item.image_url}" 
                                  alt="${item.name}" 
+                                 width="48"
+                                 height="48"
                                  class="product-avatar-img"
                                  style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 1px 4px rgba(0,0,0,0.12);" 
-                                 loading="lazy" 
+                                 loading="lazy"
+                                 decoding="async"
                                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                             <div class="product-avatar-initials" style="display: none; width: 100%; height: 100%; border-radius: 50%; background: #e8f7f0; color: #0d7a50; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; font-family: var(--font-display);">
                                 ${initials}
@@ -2491,7 +2498,7 @@ renderItemCard(item, supplierId) {
                     <!-- Fila 2: Flecha Izquierda + Nombre del Producto + Flecha Derecha -->
                     <div style="display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0;">
                         <button type="button" 
-                                class="btn-icon-m3 tonal" 
+                                class="btn-icon-m3 tonal side-sheet-nav-arrow" 
                                 title="${isEn ? "Previous item" : "Insumo anterior"}"
                                 onclick="window.suppliersManager.navigateProductSideSheet(-1)"
                                 style="width: 34px; height: 34px; border-radius: 50%; background: #e8f7f0; color: #0d7a50; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.15s ease, background 0.15s ease;"
@@ -2510,7 +2517,7 @@ renderItemCard(item, supplierId) {
                             ` : ""}
                         </div>
                         <button type="button" 
-                                class="btn-icon-m3 tonal" 
+                                class="btn-icon-m3 tonal side-sheet-nav-arrow" 
                                 title="${isEn ? "Next item" : "Insumo siguiente"}"
                                 onclick="window.suppliersManager.navigateProductSideSheet(1)"
                                 style="width: 34px; height: 34px; border-radius: 50%; background: #e8f7f0; color: #0d7a50; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.15s ease, background 0.15s ease;"
@@ -2537,6 +2544,8 @@ renderItemCard(item, supplierId) {
                             <img referrerpolicy="no-referrer" src="${item.image_url}" 
                                  id="sideSheetHeroImg" 
                                  class="side-sheet-hero-img"
+                                 decoding="async"
+                                 fetchpriority="high"
                                  alt="${item.name}" />
                             <!-- Botón Cambiar / Subir foto sobre la imagen -->
                             <button type="button" 
@@ -2740,6 +2749,80 @@ renderItemCard(item, supplierId) {
                     this.openOrderForm(item.supplier_id);
                 });
             }
+
+            // Gesto táctil swipe izquierda/derecha en la imagen para cambiar de producto (móvil)
+            const heroWrap = sheet.querySelector("#sideSheetHeroContainer");
+            if (heroWrap) {
+                let startX = 0;
+                let startY = 0;
+                let deltaX = 0;
+                let deltaY = 0;
+                let tracking = false;
+
+                heroWrap.addEventListener("touchstart", (e) => {
+                    if (!e.touches || e.touches.length !== 1) return;
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    deltaX = 0;
+                    deltaY = 0;
+                    tracking = true;
+                    heroWrap.style.transition = "none";
+                }, { passive: true });
+
+                heroWrap.addEventListener("touchmove", (e) => {
+                    if (!tracking || !e.touches || e.touches.length !== 1) return;
+                    deltaX = e.touches[0].clientX - startX;
+                    deltaY = e.touches[0].clientY - startY;
+                    if (Math.abs(deltaX) > 10 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                        const offset = Math.max(-90, Math.min(90, deltaX * 0.4));
+                        heroWrap.style.transform = `translateX(${offset}px)`;
+                        heroWrap.style.opacity = String(Math.max(0.65, 1 - Math.abs(deltaX) / 420));
+                    }
+                }, { passive: true });
+
+                const resetHero = () => {
+                    heroWrap.style.transition = "transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease";
+                    heroWrap.style.transform = "";
+                    heroWrap.style.opacity = "";
+                };
+
+                heroWrap.addEventListener("touchend", () => {
+                    if (!tracking) return;
+                    tracking = false;
+                    const threshold = 45;
+                    if (Math.abs(deltaX) >= threshold && Math.abs(deltaX) > Math.abs(deltaY)) {
+                        if (deltaX < 0) {
+                            this.navigateProductSideSheet(1);
+                        } else {
+                            this.navigateProductSideSheet(-1);
+                        }
+                    } else {
+                        resetHero();
+                    }
+                }, { passive: true });
+
+                heroWrap.addEventListener("touchcancel", () => {
+                    tracking = false;
+                    resetHero();
+                }, { passive: true });
+            }
+
+            // Precargar imágenes adyacentes para que el swipe se sienta instantáneo
+            try {
+                const list = this.sideSheetItemsList || [];
+                const idx = this.sideSheetCurrentIndex;
+                if (Array.isArray(list) && list.length > 1 && idx >= 0) {
+                    const prev = list[(idx - 1 + list.length) % list.length];
+                    const next = list[(idx + 1) % list.length];
+                    [prev, next].forEach(it => {
+                        if (it && it.image_url) {
+                            const pre = new Image();
+                            pre.decoding = "async";
+                            pre.src = it.image_url;
+                        }
+                    });
+                }
+            } catch (e) {}
         }
 
         /** Resalta la fila activa del producto en el catálogo */
@@ -2802,13 +2885,28 @@ renderItemCard(item, supplierId) {
 
             try {
                 const ext = file.name ? file.name.split(".").pop() : "jpg";
-                const cleanExt = (ext.length > 5 || !/^[a-zA-Z0-9]+$/.test(ext)) ? "jpg" : ext;
+                let uploadPayload = file;
+                let cleanExt = (ext.length > 5 || !/^[a-zA-Z0-9]+$/.test(ext)) ? "jpg" : ext;
+                let uploadOptions = { upsert: true, cacheControl: "31536000" };
+                try {
+                    if (typeof this._toJpegBlob === "function") {
+                        const compressed = await this._toJpegBlob(file, 900, 0.78, false);
+                        if (compressed && compressed.size > 0 && compressed.size < file.size) {
+                            uploadPayload = compressed;
+                            cleanExt = "jpg";
+                            uploadOptions = { upsert: true, cacheControl: "31536000", contentType: "image/jpeg" };
+                        }
+                    }
+                } catch (compErr) {
+                    console.warn("Image compression skipped, uploading original:", compErr);
+                }
+
                 const fileName = `item-${itemId}-${Date.now()}.${cleanExt}`;
                 const filePath = `supplier-items/${fileName}`;
 
                 if (window.supabaseClient) {
                     const sb = window.supabaseClient;
-                    const { error: upErr } = await sb.storage.from("menu-files").upload(filePath, file, { upsert: true });
+                    const { error: upErr } = await sb.storage.from("menu-files").upload(filePath, uploadPayload, uploadOptions);
                     if (!upErr) {
                         const { data } = sb.storage.from("menu-files").getPublicUrl(filePath);
                         if (data?.publicUrl) publicUrl = data.publicUrl;

@@ -285,7 +285,7 @@ class DatabaseManager {
             } else {
                 let query = window.supabaseClient
                     .from('recipes')
-                    .select(`id, name_es, name_en, updated_at, is_favorite, pantry_es, pantry_en, tags`)
+                    .select(`id, user_id, name_es, name_en, updated_at, is_favorite, pantry_es, pantry_en, tags`)
                     .eq('is_active', true)
                     .eq('user_id', userId);
 
@@ -304,6 +304,80 @@ class DatabaseManager {
                 const { data, error } = await query;
                 if (error) throw error;
                 recipes = data || [];
+
+                // Incluir recetas de carpetas compartidas aceptadas (ej. Stanley) de las que el usuario es miembro
+                try {
+                    const { data: memberships } = await window.supabaseClient
+                        .from('shared_folder_members')
+                        .select('folder_name, role, status')
+                        .eq('user_id', userId)
+                        .eq('status', 'accepted');
+
+                    const folderRoleMap = {};
+                    const sharedFolderNames = [];
+                    for (const m of (memberships || [])) {
+                        const clean = (m.folder_name || '').trim();
+                        if (clean) {
+                            sharedFolderNames.push(clean);
+                            folderRoleMap[clean.toLowerCase()] = m.role || 'viewer';
+                        }
+                    }
+
+                    if (sharedFolderNames.length > 0 && !filters.categoryId) {
+                        const existingIds = new Set(recipes.map(r => r.id));
+                        const orParts = [];
+                        for (const folder of sharedFolderNames) {
+                            const escaped = folder.replace(/[%_,()]/g, '');
+                            if (escaped) {
+                                orParts.push(`pantry_es.ilike.${escaped}`);
+                                orParts.push(`pantry_en.ilike.${escaped}`);
+                            }
+                        }
+                        if (orParts.length > 0) {
+                            let sfQuery = window.supabaseClient
+                                .from('recipes')
+                                .select(`id, user_id, name_es, name_en, updated_at, is_favorite, pantry_es, pantry_en, tags`)
+                                .eq('is_active', true)
+                                .or(orParts.join(','));
+
+                            if (filters.search && filters.search.trim()) {
+                                const s = filters.search.trim();
+                                sfQuery = sfQuery.or(`name_es.ilike.%${s}%,name_en.ilike.%${s}%,description_es.ilike.%${s}%`);
+                            }
+                            if (filters.favorite) sfQuery = sfQuery.eq('is_favorite', true);
+                            sfQuery = sfQuery.order(sortBy, { ascending: isAsc }).range(0, 499);
+
+                            const { data: sfData, error: sfErr } = await sfQuery;
+                            if (!sfErr && Array.isArray(sfData)) {
+                                for (const r of sfData) {
+                                    const folderName = (r.pantry_es || r.pantry_en || sharedFolderNames[0]).trim();
+                                    const role = folderRoleMap[folderName.toLowerCase()] || 'viewer';
+                                    if (!existingIds.has(r.id)) {
+                                        recipes.push({
+                                            ...r,
+                                            isSharedFolder: true,
+                                            sharedFolderName: folderName,
+                                            sharedFolderRole: role
+                                        });
+                                        existingIds.add(r.id);
+                                    } else {
+                                        const idx = recipes.findIndex(x => x.id === r.id);
+                                        if (idx >= 0) {
+                                            recipes[idx] = {
+                                                ...recipes[idx],
+                                                isSharedFolder: true,
+                                                sharedFolderName: folderName,
+                                                sharedFolderRole: role
+                                            };
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (sfError) {
+                    console.warn('⚠️ No se pudieron cargar carpetas compartidas:', sfError?.message || sfError);
+                }
 
                 const { data: sentShared } = await window.supabaseClient.from('shared_recipes').select('recipe_id, recipient_user_id').eq('owner_user_id', userId);
                 let recipientMap = {};
@@ -803,7 +877,8 @@ class DatabaseManager {
                 const userId = window.authManager.currentUser?.id;
                 await window.supabaseClient.from('shared_recipes').delete().eq('recipe_id', recipeId).eq('recipient_user_id', userId);
                 await window.supabaseClient.from('shared_recipes').delete().eq('recipe_id', recipeId).eq('owner_user_id', userId);
-                const { error: deleteError } = await window.supabaseClient.from('recipes').delete().eq('id', recipeId).eq('user_id', userId);
+                const { error: deleteError } = await window.supabaseClient.from('recipes').delete().eq('id', recipeId);
+                if (deleteError) throw deleteError;
 
                     if ('caches' in window) {
                         const cacheNames = await caches.keys();

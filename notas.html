@@ -103,6 +103,10 @@
                     <span class="material-symbols-outlined">local_shipping</span>
                     <span data-i18n="navSuppliers">Proveedores</span>
                 </a>
+                <a href="/?view=users" class="nav-item hidden" id="navItemUsers" title="Usuarios">
+                    <span class="material-symbols-outlined">manage_accounts</span>
+                    <span>Usuarios</span>
+                </a>
                 <a href="/?view=help" class="nav-item" title="Configuración">
                     <span class="material-symbols-outlined">settings</span>
                     <span data-i18n="navHelp">Configuración</span>
@@ -202,9 +206,26 @@
                         notesViewButton.setAttribute('aria-label', notesViewButton.title);
                     </script>
 
-                    <!-- Loading State -->
-                    <div class="loading-spinner-container" id="loading-state">
-                        <div class="loading-spinner"></div>
+                    <!-- Loading State (Material 3 Expressive Skeleton) -->
+                    <div id="loading-state" class="m3-skeleton-wrapper" role="status" aria-live="polite" aria-label="Cargando notas..." style="width: 100%; display: block;">
+                        <div class="m3-skeleton-list" aria-hidden="true">
+                            <div class="m3-skeleton-card" style="min-height: 150px;">
+                                <div class="m3-skeleton m3-skeleton-title" style="width: 48%;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 92%; margin-top: 14px;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 84%; margin-top: 8px;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 66%; margin-top: 8px;"></div>
+                            </div>
+                            <div class="m3-skeleton-card" style="min-height: 120px;">
+                                <div class="m3-skeleton m3-skeleton-title" style="width: 38%;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 88%; margin-top: 14px;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 72%; margin-top: 8px;"></div>
+                            </div>
+                            <div class="m3-skeleton-card" style="min-height: 135px;">
+                                <div class="m3-skeleton m3-skeleton-title" style="width: 56%;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 90%; margin-top: 14px;"></div>
+                                <div class="m3-skeleton m3-skeleton-text" style="width: 78%; margin-top: 8px;"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Empty State -->

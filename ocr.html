@@ -57,8 +57,8 @@
         rel="stylesheet">
 
     <!-- Estilos Base -->
-    <link rel="stylesheet" href="css/styles.css?v=1130">
-    <link rel="stylesheet" href="css/components.css?v=1130">
+    <link rel="stylesheet" href="css/styles.css?v=1133">
+    <link rel="stylesheet" href="css/components.css?v=1133">
     <!-- ocr.css removed because it was a 404 and styles are inline -->
 
     <!-- Supabase & OpenCV (Mantener OpenCV si se usa pesadamente, o mover a carga dinámica si es posible) -->
@@ -66,30 +66,30 @@
     <script async src="https://docs.opencv.org/4.8.0/opencv.js" type="text/javascript"></script>
 
     <!-- Recipe Pantry v485 - OCR Module -->
-    <script defer src="js/scanner/documentDetection.js?v=1130"></script>
-    <script defer src="js/scanner/perspectiveCorrection.js?v=1130"></script>
-    <script defer src="js/scanner/imageEnhancer.js?v=1130"></script>
-    <script defer src="js/scanner/interactiveCrop.js?v=1130"></script>
-    <script defer src="js/scanner/cameraController.js?v=1130"></script>
+    <script defer src="js/scanner/documentDetection.js?v=1133"></script>
+    <script defer src="js/scanner/perspectiveCorrection.js?v=1133"></script>
+    <script defer src="js/scanner/imageEnhancer.js?v=1133"></script>
+    <script defer src="js/scanner/interactiveCrop.js?v=1133"></script>
+    <script defer src="js/scanner/cameraController.js?v=1133"></script>
 
     <!-- CORE SCRIPTS v500-STABLE (Purga de Caché Nuclear Re-Activa) -->
     <meta name="version-id" content="v751">
-    <script src="js/config.js?v=1130"></script>
-    <script src="js/supabase-client.js?v=1130"></script>
-    <script src="js/m3-loading-indicator.js?v=1130"></script>
-    <script src="js/utils.js?v=1130"></script>
-    <script src="js/i18n.js?v=1130"></script>
-    <script src="js/auth.js?v=1130"></script>
-    <script src="js/localdb.js?v=1130"></script>
-    <script src="js/db.js?v=1130"></script>
-    <script src="js/ui.js?v=1130"></script>
-    <script src="js/m3-folder-dropdown.js?v=1130"></script>
-    <script src="js/gemini-client.js?v=1130"></script>
-    <script src="js/ocr-processor.js?v=1130"></script>
-    <script src="js/ocr.js?v=1130"></script>
-    <script type="module" src="js/url-importer.js?v=1130"></script>
-    <script src="js/sw-register.js?v=1130"></script>
-    <script src="js/pwa-install.js?v=1130"></script>
+    <script src="js/config.js?v=1133"></script>
+    <script src="js/supabase-client.js?v=1133"></script>
+    <script src="js/m3-loading-indicator.js?v=1133"></script>
+    <script src="js/utils.js?v=1133"></script>
+    <script src="js/i18n.js?v=1133"></script>
+    <script src="js/auth.js?v=1133"></script>
+    <script src="js/localdb.js?v=1133"></script>
+    <script src="js/db.js?v=1133"></script>
+    <script src="js/ui.js?v=1133"></script>
+    <script src="js/m3-folder-dropdown.js?v=1133"></script>
+    <script src="js/gemini-client.js?v=1133"></script>
+    <script src="js/ocr-processor.js?v=1133"></script>
+    <script src="js/ocr.js?v=1133"></script>
+    <script type="module" src="js/url-importer.js?v=1133"></script>
+    <script src="js/sw-register.js?v=1133"></script>
+    <script src="js/pwa-install.js?v=1133"></script>
 
     <meta name="google" content="notranslate">
     <meta name="google" content="nositelinkssearchbox">
@@ -784,9 +784,9 @@
         .preview-image {
             width: 100%;
             height: auto;
-            max-height: 85vh;
-            border-radius: 0;
-            margin: 0;
+            max-height: calc(100dvh - 130px);
+            border-radius: 16px;
+            margin: 0 auto;
             object-fit: contain;
             display: block;
         }
@@ -795,12 +795,61 @@
             position: relative;
             width: 100%;
             max-width: 600px;
-            border-radius: 0;
+            border-radius: 18px;
             overflow: hidden;
-            margin: 0 auto 24px auto;
-            background: #fff;
-            border: 1px solid var(--border);
+            margin: 8px auto 24px auto;
+            background: #0F172A;
+            border: 1.5px solid rgba(16, 185, 129, 0.35);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
             transition: none;
+        }
+
+        .ocr-live-scan-bar {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            will-change: transform, opacity;
+            animation: ocrScanPass 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+        }
+
+        .ocr-live-scan-bar::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -18px;
+            height: 38px;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0) 0%, rgba(16, 185, 129, 0.14) 50%, rgba(16, 185, 129, 0) 100%);
+        }
+
+        .ocr-live-scan-bar::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 2.5px;
+            background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.85) 18%, #34D399 50%, rgba(16, 185, 129, 0.85) 82%, transparent 100%);
+            box-shadow: 0 0 14px 2px rgba(16, 185, 129, 0.45);
+        }
+
+        #ocrPreviewContainer.is-url-preview .ocr-live-scan-bar {
+            display: none !important;
+        }
+
+        @keyframes ocrScanPass {
+            0% {
+                transform: translate3d(0, 2%, 0);
+                opacity: 0.65;
+            }
+            50% {
+                opacity: 0.95;
+            }
+            100% {
+                transform: translate3d(0, 97%, 0);
+                opacity: 0.65;
+            }
         }
 
         /* MODO URL: Plano y sin efectos (v474 REFORZADO) */
@@ -1204,18 +1253,57 @@
 
         .ocr-step.active {
             display: block;
-            animation: fadeIn 0.4s ease-out forwards;
+            opacity: 1 !important;
+            animation: fadeIn 0.3s ease-out forwards;
         }
 
         @keyframes fadeIn {
             from {
                 opacity: 0;
-                transform: translateY(8px);
             }
 
             to {
                 opacity: 1;
-                transform: translateY(0);
+            }
+        }
+
+        /* Móvil: Footer fijo real en la base de la pantalla para Guardar Receta */
+        @media (max-width: 768px) {
+            #step1.ocr-step.active {
+                opacity: 1 !important;
+                animation: none !important;
+                transform: none !important;
+                filter: none !important;
+                will-change: auto !important;
+            }
+
+            .m3-scroll {
+                padding: 12px 16px 24px 16px !important;
+            }
+
+            .ocr-container {
+                padding: 4px 0 24px 0 !important;
+            }
+
+            #ocrResultBodyStep1 {
+                padding-bottom: 96px !important;
+            }
+
+            .ocr-save-footer-wrap {
+                position: fixed !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) 16px !important;
+                background: rgba(255, 255, 255, 0.98) !important;
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border-top: 1px solid var(--border, #E5E7EB) !important;
+                box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08) !important;
+                z-index: 950 !important;
+                box-sizing: border-box !important;
             }
         }
 
@@ -1789,7 +1877,7 @@
                         </div>
 
                         <!-- Botón de Acción Principal (Guardar Receta) -->
-                        <div style="display: flex; margin-top: 24px; margin-bottom: 32px;">
+                        <div class="ocr-save-footer-wrap" style="display: flex; margin-top: 24px; margin-bottom: 32px;">
                             <button id="btnSaveRecipe" class="m3-expressive-card" 
                                 style="width: 100%; padding: 16px; border-radius: 16px; min-height: 60px; background: var(--primary); color: white; flex-direction: row; gap: 8px; justify-content: center; box-shadow: 0 8px 16px rgba(16, 185, 129, 0.2);"
                                 onclick="saveRecipe();">
@@ -1819,7 +1907,8 @@
                     <div style="text-align: center; position: relative;">
                         <!-- Image preview with frosted glass overlay -->
                         <div id="ocrPreviewContainer">
-                            <img id="ocrPreview" class="preview-image" alt="Preview">
+                            <div class="ocr-live-scan-bar" aria-hidden="true"></div>
+                            <img id="ocrPreview" class="preview-image" alt="Vista previa de escaneo">
                         </div>
                     </div>
                 </div>
@@ -2286,8 +2375,38 @@
             }
         };
 
+        window._ocrProgressInterval = null;
+        window._ocrRunId = 0;
+
+        function stopActiveOcrProgress() {
+            if (window._ocrProgressInterval) {
+                clearInterval(window._ocrProgressInterval);
+                window._ocrProgressInterval = null;
+            }
+            window._ocrRunId = (window._ocrRunId || 0) + 1;
+        }
+
+        function setOcrPreviewFromSource(src) {
+            if (!src) return;
+            const previews = [
+                document.getElementById('ocrPreview'),
+                document.getElementById('ocrProcessingPreview'),
+                document.getElementById('ocrProcessingPreviewModal')
+            ];
+            previews.forEach(p => {
+                if (p) {
+                    p.src = src;
+                    p.style.display = 'block';
+                    delete p.dataset.sourceType;
+                }
+            });
+        }
+
         function goToStep(step, forceReset = false) {
             if (!step || !document.getElementById('step' + step)) return;
+            if (step !== 2) {
+                stopActiveOcrProgress();
+            }
 
             const previewImg = document.getElementById('ocrPreview');
             const container = document.getElementById('ocrPreviewContainer');
@@ -2446,8 +2565,7 @@
                         });
                     } else {
                         // Fallback directo si no carga InteractiveCrop
-                        const preview = document.getElementById('ocrProcessingPreview');
-                        if (preview) preview.src = e.target.result;
+                        setOcrPreviewFromSource(e.target.result);
                         goToStep(2);
                         startOCR(file);
                     }
@@ -2459,6 +2577,7 @@
 
         window.skipCropAndProcess = function() {
             if (currentImageFile) {
+                setOcrPreviewFromSource(URL.createObjectURL(currentImageFile));
                 goToStep(2);
                 startOCR(currentImageFile);
             } else if (window.interactiveCrop) {
@@ -2482,17 +2601,7 @@
 
                 // 2. Vista previa inmediata en paso 2 sin encoger
                 const previewUrl = croppedCanvas.toDataURL('image/jpeg', 0.90);
-                const previews = [
-                    document.getElementById('ocrPreview'),
-                    document.getElementById('ocrProcessingPreview'),
-                    document.getElementById('ocrProcessingPreviewModal')
-                ];
-                previews.forEach(p => { 
-                    if (p) {
-                        p.src = previewUrl;
-                        delete p.dataset.sourceType;
-                    }
-                });
+                setOcrPreviewFromSource(previewUrl);
 
                 // 3. Convertir a Blob y procesar con OCRProcessor
                 const blob = await new Promise(resolve => croppedCanvas.toBlob(resolve, 'image/jpeg', 0.94));
@@ -2511,6 +2620,20 @@
         }
 
         async function startOCR(file) {
+            stopActiveOcrProgress();
+            const runId = window._ocrRunId;
+
+            // Garantizar que la imagen que se está escaneando siempre sea visible en #step2
+            const previewEl = document.getElementById('ocrPreview');
+            if (file && (file instanceof Blob || file instanceof File) && previewEl && previewEl.dataset.sourceType !== 'url') {
+                const currentSrc = previewEl.getAttribute('src') || '';
+                if (!currentSrc || (!currentSrc.startsWith('data:image') && !currentSrc.startsWith('blob:'))) {
+                    setOcrPreviewFromSource(URL.createObjectURL(file));
+                } else {
+                    previewEl.style.display = 'block';
+                }
+            }
+
             const titleHeader = document.getElementById('ocrTitleHeader');
             const status = document.getElementById('processingStatus');
             const percentEl = document.getElementById('ocrPercent');
@@ -2519,6 +2642,7 @@
             const checkEl = document.getElementById('m3Checkmark');
 
             function setDynamicStatus(msg) {
+                if (runId !== window._ocrRunId) return;
                 if (status) status.textContent = msg;
                 if (titleHeader) {
                     titleHeader.textContent = msg;
@@ -2527,6 +2651,7 @@
             }
 
             function updateM3ProgressUI(p) {
+                if (runId !== window._ocrRunId) return;
                 if (wavyClipRect) wavyClipRect.setAttribute('width', `${p}%`);
                 if (percentEl) percentEl.textContent = `${p}%`;
             }
@@ -2538,6 +2663,10 @@
 
             let currentProgress = 10;
             const progressInterval = setInterval(() => {
+                if (runId !== window._ocrRunId) {
+                    clearInterval(progressInterval);
+                    return;
+                }
                 if (currentProgress < 90) {
                     if (currentProgress < 30) {
                         currentProgress += 5;
@@ -2555,12 +2684,14 @@
                     updateM3ProgressUI(currentProgress);
                 }
             }, 250);
+            window._ocrProgressInterval = progressInterval;
 
             try {
                 const lang = window.selectedOcrLang || 'eng';
                 const psm = 3;
 
                 const results = await window.ocrProcessor.processImage(file, m => {
+                    if (runId !== window._ocrRunId) return;
                     if (m.status === 'recognizing text' || m.status === 'reconociendo') {
                         const p = Math.max(currentProgress, Math.round((m.progress || 0) * 100));
                         if (p > currentProgress) currentProgress = p;
@@ -2572,6 +2703,8 @@
                 }, { lang, psm });
 
                 clearInterval(progressInterval);
+                if (window._ocrProgressInterval === progressInterval) window._ocrProgressInterval = null;
+                if (runId !== window._ocrRunId) return;
 
                 if (!results.success) throw new Error(results.error);
 

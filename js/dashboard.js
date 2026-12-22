@@ -745,12 +745,13 @@ class DashboardManager {
         const oldPtr = document.getElementById('ptr-indicator');
         if (oldPtr) oldPtr.remove();
 
-        // Create new Material 3 Expressive visual indicator
+        // Create subtle Material 3 Expressive pull-to-refresh skeleton pill indicator (no spinner wheel)
         const ptrIndicator = document.createElement('div');
         ptrIndicator.id = 'ptr-indicator';
         ptrIndicator.innerHTML = `
-            <div class="ptr-m3-wrapper" style="transform: scale(0); opacity: 0; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);">
-                <m3-loading-indicator contained size="44"></m3-loading-indicator>
+            <div class="ptr-m3-wrapper" style="transform: scale(0); opacity: 0; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); background: var(--surface, #FFFFFF); border: 1px solid var(--border, #E2E8F0); border-radius: 9999px; padding: 8px 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); display: flex; align-items: center; gap: 8px;">
+                <div class="m3-skeleton m3-skeleton-pill" style="width: 18px; height: 10px;"></div>
+                <div class="m3-skeleton m3-skeleton-pill" style="width: 68px; height: 10px;"></div>
             </div>
         `;
         ptrIndicator.style.cssText = `
@@ -808,35 +809,106 @@ class DashboardManager {
             const diff = y - startY;
 
             if (diff > threshold) {
-                console.log('🔄 Pull to Refresh: M3 Expressive Sync & Update Check');
-                ptrIndicator.classList.add('ptr-loading');
-                ptrIndicator.style.transform = 'translateY(24px)';
-                ptrIndicator.style.opacity = '1';
-                const wrapper = ptrIndicator.querySelector('.ptr-m3-wrapper');
-                if (wrapper) {
-                    wrapper.style.transform = 'scale(1)';
-                    wrapper.style.opacity = '1';
-                }
+                console.log('🔄 Pull to Refresh: Full-screen M3 Expressive Skeleton Sync');
+                this.resetPTR(ptrIndicator);
+                this.showFullPageSkeleton();
 
+                const minDuration = new Promise(resolve => setTimeout(resolve, 450));
                 try {
-                    if (window.syncManager) {
-                        await window.syncManager.syncQueue({ silent: true });
+                    if (this.currentView === 'users' && window.adminUsersManager) {
+                        await window.adminUsersManager.loadUsers();
+                    } else {
+                        if (window.syncManager) {
+                            await window.syncManager.syncQueue({ silent: true });
+                        }
+                        await this.loadRecipes({ ...this.lastFilters, forceRefresh: true });
+                        if (window.checkAppUpdate) {
+                            await window.checkAppUpdate();
+                        }
                     }
-                    await this.loadRecipes({ ...this.lastFilters, forceRefresh: true });
-
-                    if (window.checkAppUpdate) {
-                        await window.checkAppUpdate();
-                    }
+                    await minDuration;
                 } catch (err) {
                     console.error('Error in pull-to-refresh action:', err);
+                    await minDuration;
                 } finally {
-                    setTimeout(() => this.resetPTR(ptrIndicator), 600);
+                    this.hideFullPageSkeleton();
                 }
             } else {
                 this.resetPTR(ptrIndicator);
             }
             pulling = false;
         }, { passive: true });
+    }
+
+    showFullPageSkeleton() {
+        const existing = document.getElementById('m3PageSkeletonOverlay');
+        if (existing) existing.remove();
+
+        const view = (this.currentView || 'recipes').toLowerCase();
+        const bodyVariant = view === 'suppliers' ? 'suppliers' : (view === 'notes' ? 'notes' : (view === 'tasks' ? 'tasks' : (view === 'users' ? 'users' : 'recipes')));
+        const innerGrid = window.utils && window.utils.getSkeletonHtml
+            ? window.utils.getSkeletonHtml(bodyVariant, bodyVariant === 'recipes' ? 8 : 6)
+            : '';
+
+        const overlay = document.createElement('div');
+        overlay.id = 'm3PageSkeletonOverlay';
+        overlay.className = 'm3-page-skeleton-overlay';
+        overlay.setAttribute('role', 'status');
+        overlay.setAttribute('aria-live', 'polite');
+        overlay.setAttribute('aria-label', 'Actualizando...');
+
+        // Mantener el header real visible y estable (M3 Expressive Stable Layouts)
+        const headerEl = document.querySelector('.top-header, .topbar, .mobile-header, header');
+        if (headerEl) {
+            const rect = headerEl.getBoundingClientRect();
+            if (rect.bottom > 0 && rect.bottom < 160) {
+                overlay.style.top = `${Math.ceil(rect.bottom)}px`;
+            }
+        }
+        const mainEl = document.querySelector('.main-content');
+        if (mainEl) {
+            const mRect = mainEl.getBoundingClientRect();
+            if (mRect.left > 0) {
+                overlay.style.left = `${Math.floor(mRect.left)}px`;
+            }
+        }
+
+        overlay.innerHTML = `
+            <div class="m3-page-skeleton-body" aria-hidden="true">
+                <div class="m3-skeleton m3-skeleton-title" style="width: 140px; height: 22px;"></div>
+                ${bodyVariant === 'recipes' ? `
+                    <div class="m3-page-skeleton-folders">
+                        <div class="m3-page-skeleton-folder-chip">
+                            <div class="m3-skeleton" style="width: 38px; height: 38px; border-radius: 10px;"></div>
+                            <div style="flex: 1;"><div class="m3-skeleton m3-skeleton-text" style="width: 72%; height: 13px;"></div><div class="m3-skeleton m3-skeleton-text" style="width: 52%; height: 10px; margin-top: 6px;"></div></div>
+                        </div>
+                        <div class="m3-page-skeleton-folder-chip">
+                            <div class="m3-skeleton" style="width: 38px; height: 38px; border-radius: 10px;"></div>
+                            <div style="flex: 1;"><div class="m3-skeleton m3-skeleton-text" style="width: 64%; height: 13px;"></div><div class="m3-skeleton m3-skeleton-text" style="width: 46%; height: 10px; margin-top: 6px;"></div></div>
+                        </div>
+                        <div class="m3-page-skeleton-folder-chip">
+                            <div class="m3-skeleton" style="width: 38px; height: 38px; border-radius: 10px;"></div>
+                            <div style="flex: 1;"><div class="m3-skeleton m3-skeleton-text" style="width: 78%; height: 13px;"></div><div class="m3-skeleton m3-skeleton-text" style="width: 50%; height: 10px; margin-top: 6px;"></div></div>
+                        </div>
+                        <div class="m3-page-skeleton-folder-chip">
+                            <div class="m3-skeleton" style="width: 38px; height: 38px; border-radius: 10px;"></div>
+                            <div style="flex: 1;"><div class="m3-skeleton m3-skeleton-text" style="width: 58%; height: 13px;"></div><div class="m3-skeleton m3-skeleton-text" style="width: 48%; height: 10px; margin-top: 6px;"></div></div>
+                        </div>
+                    </div>
+                ` : ''}
+                ${innerGrid}
+            </div>
+        `;
+        document.body.classList.add('is-page-refreshing');
+        document.body.appendChild(overlay);
+    }
+
+    hideFullPageSkeleton() {
+        document.body.classList.remove('is-page-refreshing');
+        const overlay = document.getElementById('m3PageSkeletonOverlay');
+        if (!overlay) return;
+        overlay.classList.add('is-hiding');
+        setTimeout(() => overlay.remove(), 260);
     }
 
     resetPTR(indicator) {
@@ -1231,7 +1303,7 @@ class DashboardManager {
                 grid.style.display = '';
             }
             // Ocultar sincrónicamente todas las vistas ajenas al recetario
-            const otherViewIds = ['menuView', 'helpView', 'allergensView', 'suppliersView', 'tasksView'];
+            const otherViewIds = ['menuView', 'helpView', 'usersView', 'allergensView', 'suppliersView', 'tasksView'];
             otherViewIds.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -1260,6 +1332,8 @@ class DashboardManager {
             this.loadRecipes({ shared: true });
         } else if (view === 'help' || view === 'settings') {
             this.showHelpView();
+        } else if (view === 'users') {
+            this.showUsersView();
         } else if (view === 'allergens') {
             this.showAllergensView();
         } else if (view === 'menu') {
@@ -1305,7 +1379,7 @@ class DashboardManager {
         // Sincronizar items del menú Dropbox para la vista actual de inmediato
         this.updateDropboxMenuItems();
 
-        if (view !== 'allergens' && view !== 'menu' && view !== 'suppliers' && view !== 'help' && view !== 'tasks') {
+        if (view !== 'allergens' && view !== 'menu' && view !== 'suppliers' && view !== 'help' && view !== 'tasks' && view !== 'users') {
             this.allergenSearchQuery = '';
             const searchInput = document.getElementById('searchInput');
             if (searchInput) {
@@ -1313,6 +1387,49 @@ class DashboardManager {
                     ? window.i18n.t('searchPlaceholder', 'Buscar en mi recetario...') 
                     : 'Buscar en mi recetario...';
             }
+        }
+    }
+
+    showUsersView() {
+        if (!window.adminUsersManager || !window.adminUsersManager.isSuperAdmin()) {
+            this.switchView('recipes');
+            return;
+        }
+        this.currentView = 'users';
+        document.documentElement.setAttribute('data-current-view', 'users');
+        document.body.setAttribute('data-current-view', 'users');
+
+        const hideIds = ['recipesGrid', 'emptyState', 'helpView', 'allergensView', 'menuView', 'suppliersView', 'tasksView', 'suggestedCarouselSection', 'folderBreadcrumb'];
+        hideIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add('hidden');
+                el.style.display = 'none';
+            }
+        });
+        const dashHeader = document.querySelector('.dashboard-header');
+        if (dashHeader) {
+            dashHeader.classList.add('hidden');
+            dashHeader.style.display = 'none';
+        }
+        const fab = document.querySelector('.fab-m3');
+        if (fab) fab.classList.add('hidden');
+        const fabMenuContainer = document.getElementById('m3FabMenuContainer');
+        if (fabMenuContainer) fabMenuContainer.classList.add('hidden');
+
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            const isEn = window.i18n && window.i18n.getLang && window.i18n.getLang() === 'en';
+            searchInput.placeholder = isEn ? 'Search users...' : 'Buscar usuarios...';
+        }
+
+        const usersView = document.getElementById('usersView');
+        if (usersView) {
+            usersView.classList.remove('hidden');
+            usersView.style.display = 'block';
+            usersView.style.padding = '8px 0 40px 0';
+            usersView.style.width = '100%';
+            window.adminUsersManager.render(usersView);
         }
     }
 
@@ -1340,6 +1457,11 @@ class DashboardManager {
         if (suppliersView) {
             suppliersView.classList.add('hidden');
             suppliersView.style.display = 'none';
+        }
+        const usersView = document.getElementById('usersView');
+        if (usersView) {
+            usersView.classList.add('hidden');
+            usersView.style.display = 'none';
         }
         const tasksView = document.getElementById('tasksView');
         if (tasksView) {
@@ -1384,15 +1506,8 @@ class DashboardManager {
         const searchInput = document.getElementById('searchInput');
         if (searchInput) {
             const isEn = window.i18n && window.i18n.getLang() === 'en';
-            if (window.adminUsersManager && window.adminUsersManager.isSuperAdmin()) {
-                searchInput.placeholder = isEn 
-                    ? 'Search user by name or email...' 
-                    : 'Buscar usuario por nombre o correo...';
-                searchInput.value = window.adminUsersManager.searchQuery || '';
-            } else {
-                searchInput.placeholder = isEn ? 'Search settings...' : 'Buscar en ajustes...';
-                searchInput.value = '';
-            }
+            searchInput.placeholder = isEn ? 'Search settings...' : 'Buscar en ajustes...';
+            searchInput.value = '';
             const clearBtn = document.getElementById('searchClear');
             if (clearBtn) clearBtn.classList.toggle('hidden', !searchInput.value);
         }
@@ -1422,6 +1537,11 @@ class DashboardManager {
         if (suppliersView) {
             suppliersView.classList.add('hidden');
             suppliersView.style.display = 'none';
+        }
+        const usersView = document.getElementById('usersView');
+        if (usersView) {
+            usersView.classList.add('hidden');
+            usersView.style.display = 'none';
         }
         const tasksView = document.getElementById('tasksView');
         if (tasksView) {
@@ -1758,9 +1878,9 @@ class DashboardManager {
                         ? (isEn ? 'Loading shared...' : 'Cargando compartidas...')
                         : (isEn ? 'Loading recipes...' : 'Cargando recetas...'));
                 recipesGrid.innerHTML = `
-                    <div class="loading-inline" style="padding: 60px 20px; text-align: center; width: 100%;">
-                        ${window.utils && window.utils.getContainedLoaderHtml ? window.utils.getContainedLoaderHtml(recipesLoadLabel, 'loadingRecipes') : `
-                            <div class="m3-contained-loader-wrapper" role="status" aria-live="polite">
+                    <div class="m3-skeleton-wrapper" role="status" aria-live="polite" aria-label="${recipesLoadLabel}" style="width: 100%; grid-column: 1 / -1;">
+                        ${window.utils && window.utils.getSkeletonHtml ? window.utils.getSkeletonHtml('recipes', 6) : `
+                            <div class="m3-contained-loader-wrapper">
                                 <m3-loading-indicator contained size="48"></m3-loading-indicator>
                                 <span class="m3-loading-text" data-i18n="loadingRecipes">${recipesLoadLabel}</span>
                             </div>
@@ -1808,6 +1928,11 @@ class DashboardManager {
         if (suppliersView) {
             suppliersView.classList.add('hidden');
             suppliersView.style.display = 'none';
+        }
+        const usersView = document.getElementById('usersView');
+        if (usersView) {
+            usersView.classList.add('hidden');
+            usersView.style.display = 'none';
         }
         const tasksView = document.getElementById('tasksView');
         if (tasksView) {
@@ -5024,7 +5149,13 @@ class DashboardManager {
             // 4. Mostrar todas las carpetas (incluso vacías para poder gestionarlas o meterles recetas)
             const folders = Array.from(folderMap.values())
                 .filter(f => !isRootFolder(f) && f.trim().toLowerCase() !== 'prueba 2')
-                .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+                .sort((a, b) => {
+                    const aIsStanley = a.trim().toLowerCase() === 'stanley';
+                    const bIsStanley = b.trim().toLowerCase() === 'stanley';
+                    if (aIsStanley && !bIsStanley) return -1;
+                    if (!aIsStanley && bIsStanley) return 1;
+                    return a.localeCompare(b, undefined, { sensitivity: 'base' });
+                });
 
             this.renderSuggestedCarousel(folders, counts);
         } else {
@@ -5037,9 +5168,9 @@ class DashboardManager {
         if (this.isLoadingRecipes && (!recipes || recipes.length === 0)) {
             if (emptyState) emptyState.classList.add('hidden');
             container.innerHTML = `
-                <div class="loading-inline" style="padding: 60px 20px; text-align: center; width: 100%;">
-                    ${window.utils && window.utils.getContainedLoaderHtml ? window.utils.getContainedLoaderHtml() : `
-                        <div class="m3-contained-loader-wrapper" role="status" aria-live="polite">
+                <div class="m3-skeleton-wrapper" role="status" aria-live="polite" style="width: 100%; grid-column: 1 / -1;">
+                    ${window.utils && window.utils.getSkeletonHtml ? window.utils.getSkeletonHtml('recipes', 6) : `
+                        <div class="m3-contained-loader-wrapper">
                             <m3-loading-indicator contained size="48"></m3-loading-indicator>
                             <span class="m3-loading-text" data-i18n="loadingRecipes">${window.i18n ? window.i18n.t('loadingRecipes') : 'Cargando recetas...'}</span>
                         </div>
@@ -6631,6 +6762,11 @@ class DashboardManager {
         if (suppliersView) {
             suppliersView.classList.add('hidden');
             suppliersView.style.display = 'none';
+        }
+        const usersView = document.getElementById('usersView');
+        if (usersView) {
+            usersView.classList.add('hidden');
+            usersView.style.display = 'none';
         }
         const tasksView = document.getElementById('tasksView');
         if (tasksView) {
@@ -8269,7 +8405,7 @@ class SearchHistory {
             };
         }
 
-        if (view === 'help' || view === 'settings') {
+        if (view === 'help' || view === 'settings' || view === 'users') {
             return {
                 icon: 'manage_accounts',
                 title: isEn ? 'Search Users' : 'Buscar Usuarios',
@@ -8320,7 +8456,7 @@ class SearchHistory {
             this.renderAllergenResults(query, isEn);
         } else if (view === 'tasks') {
             this.renderTasksResults(query, isEn);
-        } else if (view === 'help' || view === 'settings') {
+        } else if (view === 'help' || view === 'settings' || view === 'users') {
             this.renderUsersResults(query, isEn);
         } else {
             this.renderRecipesResults(query, isEn);

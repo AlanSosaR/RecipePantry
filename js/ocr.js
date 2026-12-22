@@ -194,9 +194,8 @@ class OCRScanner {
                 try {
                     await this.videoElement.play();
                     if (window.cameraController) {
-                        window.cameraController.startScanning(this.videoElement, (corners) => {
-                            this.capture(corners);
-                        });
+                        // Detección visual de bordes activa, pero captura SOLO manual al pulsar el botón
+                        window.cameraController.startScanning(this.videoElement, null);
                     }
                 } catch (playError) {
                     if (playError.name !== 'AbortError') {
@@ -242,11 +241,15 @@ class OCRScanner {
 
         // Set the image preview (Try both main page and modal IDs)
         const previews = [
+            document.getElementById('ocrPreview'),
             document.getElementById('ocrProcessingPreview'),
             document.getElementById('ocrProcessingPreviewModal')
         ];
         previews.forEach(p => {
-            if (p && imageDataUrl) p.src = imageDataUrl;
+            if (p && imageDataUrl) {
+                p.src = imageDataUrl;
+                delete p.dataset.sourceType;
+            }
         });
 
         // Reset progress

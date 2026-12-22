@@ -4,7 +4,7 @@
  * Estructuración IA vía Google Gemini API directa (js/gemini-client.js).
  */
 
-const AI_MODEL = "gemini-3.6-flash";
+const AI_MODEL = "gemini-2.5-flash";
 
 class OCRProcessor {
     constructor() {
@@ -227,7 +227,7 @@ ${cleanedText}`;
             const img = new Image();
             img.crossOrigin = 'anonymous';
             img.onload = () => {
-                const maxDim = 1200;
+                const maxDim = 1024;
                 let width = img.width;
                 let height = img.height;
                 if (width > maxDim || height > maxDim) {
@@ -267,7 +267,7 @@ ${cleanedText}`;
      */
     async structureRecipeWithGeminiVision(canvasOrSource, onProgress, options = {}) {
         const cleanCanvas = await this.getCleanImageCanvas(canvasOrSource);
-        const imageBase64 = cleanCanvas.toDataURL('image/jpeg', 0.80).split(',')[1];
+        const imageBase64 = cleanCanvas.toDataURL('image/jpeg', 0.76).split(',')[1];
 
         const isEnglish = (options && options.lang === 'eng');
         const langName = isEnglish ? 'English' : 'Spanish';

@@ -507,18 +507,16 @@ class ShareModalManager {
                 this.sharesList.innerHTML = '<div style="padding: 6px 0; color: #64748B; font-size: 13px; display: flex; align-items: center; gap: 8px;"><span class="material-symbols-outlined" style="font-size: 18px;">group</span><span>Solo tú tienes acceso por ahora.</span></div>';
                 return;
             } else if (this.targetType === 'folder') {
-                const folderRecipes = (window.dashboard?.currentRecipes || []).filter(
-                    r => (r.pantry_es || '').trim().toLowerCase() === String(this.targetId).toLowerCase()
-                );
-                const recipeIds = folderRecipes.map(r => r.id);
-
-                if (recipeIds.length > 0 && window.supabaseClient) {
+                if (window.supabaseClient && this.targetId) {
+                    const currentUserId = window.authManager?.currentUser?.id;
                     const { data, error } = await window.supabaseClient
-                        .from('shared_recipes')
+                        .from('shared_folder_members')
                         .select(`
                             id,
-                            permission,
-                            recipient:recipient_user_id (
+                            role,
+                            status,
+                            user_id,
+                            recipient:user_id (
                                 id,
                                 first_name,
                                 last_name,
@@ -527,16 +525,18 @@ class ShareModalManager {
                                 prefix
                             )
                         `)
-                        .in('recipe_id', recipeIds);
+                        .ilike('folder_name', String(this.targetId).trim());
 
                     if (!error && data) {
-                        const map = new Map();
-                        data.forEach(s => {
-                            if (s.recipient?.id && !map.has(s.recipient.id)) {
-                                map.set(s.recipient.id, s);
-                            }
-                        });
-                        shares = Array.from(map.values());
+                        shares = data
+                            .filter(m => m.recipient?.id && m.recipient.id !== currentUserId)
+                            .map(m => ({
+                                id: m.id,
+                                permission: m.role === 'viewer' ? 'view' : 'view_and_copy',
+                                status: m.status,
+                                role: m.role,
+                                recipient: m.recipient
+                            }));
                     }
                 }
             } else if (this.targetType === 'menu' || this.targetType === 'restaurant') {
@@ -805,6 +805,54 @@ class ShareModalManager {
                     if (notifications.length > 0) {
                         await window.supabaseClient.from('notifications').insert(notifications);
                     }
+                }
+            } else if (this.targetType === 'folder' && window.supabaseClient && currentUserId) {
+                const folderName = String(this.targetId || '').trim();
+                const memberRole = permission === 'view' ? 'viewer' : 'editor';
+
+                // 1. Asegurar que el creador quede registrado como 'owner' aceptado
+                await window.supabaseClient
+                    .from('shared_folder_members')
+                    .upsert([{
+                        folder_name: folderName,
+                        user_id: currentUserId,
+                        role: 'owner',
+                        status: 'accepted'
+                    }], { onConflict: 'folder_name,user_id' });
+
+                // 2. Invitar a cada usuario seleccionado como miembro colaborativo (pending)
+                const memberRows = this.selectedUsers.map(user => ({
+                    folder_name: folderName,
+                    user_id: user.id,
+                    role: memberRole,
+                    status: 'pending',
+                    invited_by: currentUserId
+                }));
+
+                const { error: mErr } = await window.supabaseClient
+                    .from('shared_folder_members')
+                    .upsert(memberRows, { onConflict: 'folder_name,user_id' });
+                if (mErr) throw mErr;
+
+                // 3. Enviar notificación de invitación colaborativa (sin duplicar recetas)
+                const notifications = this.selectedUsers.map(user => ({
+                    user_id: user.id,
+                    from_user_id: currentUserId,
+                    recipe_id: recipeIds[0] || null,
+                    leido: false,
+                    type: 'folder_shared',
+                    metadata: {
+                        folder_name: folderName,
+                        recipe_ids: recipeIds,
+                        recipe_count: recipeIds.length,
+                        role: memberRole,
+                        is_collaborative: true,
+                        message: optionalMessage || null
+                    }
+                }));
+
+                if (notifications.length > 0) {
+                    await window.supabaseClient.from('notifications').insert(notifications);
                 }
             } else if (recipeIds.length > 0 && window.supabaseClient && currentUserId) {
                 const inserts = [];

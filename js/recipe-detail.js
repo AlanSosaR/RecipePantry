@@ -227,9 +227,11 @@ class RecipeDetailManager {
         // Título: Primera palabra en color primario
         const name = isEn ? (recipe.name_en || recipe.name_es) : (recipe.name_es || recipe.name_en);
         const fullTitle = name || (window.i18n ? window.i18n.t('recipeNotFound') : 'Receta');
-        const titleParts = fullTitle.split(' ');
-        const firstWord = titleParts[0];
-        const restOfTitle = titleParts.slice(1).join(' ');
+        const titleParts = fullTitle.trim().split(/\s+/);
+        // Si la primera palabra es muy corta (<= 2 letras, ej. "Ox", "El", "La") y hay más de 2 palabras, resaltar las 2 primeras
+        const highlightCount = (titleParts.length > 2 && titleParts[0].length <= 2) ? 2 : 1;
+        const firstWord = titleParts.slice(0, highlightCount).join(' ');
+        const restOfTitle = titleParts.slice(highlightCount).join(' ');
 
         if (titleEl) {
             titleEl.innerHTML = `<span class="text-primary">${firstWord}</span> ${restOfTitle}`;
@@ -270,6 +272,28 @@ class RecipeDetailManager {
             if (btnEdit) btnEdit.style.display = 'none';
             if (btnDelete) btnDelete.style.display = 'none';
             if (menuDivider) menuDivider.style.display = 'none';
+        }
+
+        // Respetar permisos de carpeta compartida (viewer = solo lectura)
+        if (!isOwner && currentUserId && window.supabaseClient) {
+            const folderName = (recipe.pantry_es || recipe.pantry_en || '').trim();
+            if (folderName) {
+                window.supabaseClient
+                    .from('shared_folder_members')
+                    .select('role, status')
+                    .eq('user_id', currentUserId)
+                    .eq('status', 'accepted')
+                    .ilike('folder_name', folderName)
+                    .maybeSingle()
+                    .then(({ data }) => {
+                        if (data && data.role === 'viewer') {
+                            if (btnEdit) btnEdit.style.display = 'none';
+                            if (btnDelete) btnDelete.style.display = 'none';
+                            if (menuDivider) menuDivider.style.display = 'none';
+                        }
+                    })
+                    .catch(() => {});
+            }
         }
 
         this.renderIngredients();

@@ -9,6 +9,7 @@
     class TasksManager {
         constructor() {
             this.SUPER_ADMIN_EMAIL = 'alansosa225@gmail.com';
+            this.TRAIL_NOTIFICATION_EXCLUDED_EMAILS = ['cloudtkevin90@gmail.com'];
             this.tasks = [];
             this.currentFilter = 'todas';
             this.activeTaskForRecipe = null;
@@ -492,15 +493,48 @@
             }
         }
 
+        /** Obtiene el email normalizado del usuario actual */
+        getCurrentUserEmail() {
+            try {
+                return (
+                    window.authManager?.currentUser?.email ||
+                    window.authManager?.session?.user?.email ||
+                    (JSON.parse(localStorage.getItem('recipe_pantry_user_profile') || '{}').email) ||
+                    ''
+                ).toLowerCase().trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        /** Verifica si el usuario actual está excluido de recordatorios de Trail */
+        isExcludedFromTrailNotifications() {
+            const email = this.getCurrentUserEmail();
+            if (!email) return false;
+            return Array.isArray(this.TRAIL_NOTIFICATION_EXCLUDED_EMAILS) &&
+                this.TRAIL_NOTIFICATION_EXCLUDED_EMAILS.includes(email);
+        }
+
+        /** Elimina cualquier notificación local de Trail visible en la campana */
+        clearTrailBellNotification() {
+            if (!window.notificationManager?.notifications) return;
+            const hadTrail = window.notificationManager.notifications.some(
+                n => n.id === 'trail-reminder-1' || n.type === 'trail_reminder'
+            );
+            if (hadTrail) {
+                window.notificationManager.notifications = window.notificationManager.notifications.filter(
+                    n => n.id !== 'trail-reminder-1' && n.type !== 'trail_reminder'
+                );
+                window.notificationManager.updateBadge();
+                if (window.notificationManager.menu && !window.notificationManager.menu.classList.contains('hidden')) {
+                    window.notificationManager.renderMenu();
+                }
+            }
+        }
+
         /** Verifica si el usuario actual es el Super Administrador */
         isSuperAdmin() {
-            const authEmail = (
-                window.authManager?.currentUser?.email ||
-                window.authManager?.session?.user?.email ||
-                (JSON.parse(localStorage.getItem('recipe_pantry_user_profile') || '{}').email) ||
-                ''
-            ).toLowerCase().trim();
-            return authEmail === this.SUPER_ADMIN_EMAIL;
+            return this.getCurrentUserEmail() === this.SUPER_ADMIN_EMAIL;
         }
 
         /** Verifica si el usuario actual tiene acceso al módulo */
@@ -682,10 +716,19 @@
 
         /** Inicializa el sistema de recordatorios horarios para hacer el Trail */
         initTrailReminder() {
+            if (this.isExcludedFromTrailNotifications()) {
+                if (this._trailReminderInterval) {
+                    clearInterval(this._trailReminderInterval);
+                    this._trailReminderInterval = null;
+                }
+                this.clearTrailBellNotification();
+                return;
+            }
+
             // Solicitar permiso de notificaciones suavemente si aún está en default
             if ('Notification' in window && Notification.permission === 'default') {
                 setTimeout(() => {
-                    if (this.canAccessTasks()) {
+                    if (this.canAccessTasks() && !this.isExcludedFromTrailNotifications()) {
                         Notification.requestPermission().catch(() => {});
                     }
                 }, 3000);
@@ -717,6 +760,9 @@
             if (forceTest || !sessionStorage.getItem('rp_trail_sample_sent_v1116')) {
                 sessionStorage.setItem('rp_trail_sample_sent_v1116', 'true');
                 setTimeout(() => {
+                    if (!forceTest && (!this.canAccessTasks() || this.isExcludedFromTrailNotifications())) {
+                        return;
+                    }
                     if (!forceTest) {
                         const todayStr = this.getTodayDateString();
                         const trailTask = (this.tasks || []).find(t =>
@@ -765,7 +811,12 @@
 
         /** Verifica si la tarea de Trail está pendiente y si pasó al menos 1 hora desde el último recordatorio */
         checkTrailReminder() {
-            if (!this.canAccessTasks()) return;
+            if (!this.canAccessTasks() || this.isExcludedFromTrailNotifications()) {
+                if (this.isExcludedFromTrailNotifications()) {
+                    this.clearTrailBellNotification();
+                }
+                return;
+            }
 
             // Buscar la tarea del Trail
             const trailTask = this.tasks.find(t => 
@@ -814,6 +865,10 @@
 
         /** Dispara la notificación push / navegador e in-app para hacer el Trail personalizada por usuario */
         async sendTrailNotification(force = false) {
+            if (!force && this.isExcludedFromTrailNotifications()) {
+                this.clearTrailBellNotification();
+                return;
+            }
             const userName = this.getUserFriendlyName();
             const isEn = window.i18n && window.i18n.getLang() === 'en';
 

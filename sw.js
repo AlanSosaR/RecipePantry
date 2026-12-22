@@ -3,11 +3,12 @@
  * Soporte Offline Total + Sync Background
  */
 
-const VERSION = 'v1130';
-const BUILD_ID = 'v1130';
-const CACHE_NAME = `recipe-pantry-v1130`;
-const STATIC_CACHE = 'static-v1130';
-const DATA_CACHE = 'data-v1130';
+const VERSION = 'v1134';
+const BUILD_ID = 'v1134';
+const CACHE_NAME = `recipe-pantry-v1134`;
+const STATIC_CACHE = 'static-v1134';
+const DATA_CACHE = 'data-v1134';
+const STORAGE_IMG_CACHE = 'rp-storage-images-v1';
 // Recursos esenciales para la App Shell
 const STATIC_RESOURCES = [
     '/',
@@ -106,7 +107,7 @@ self.addEventListener('activate', (event) => {
         caches.keys().then((cacheNames) => {
             return Promise.all(
                 cacheNames.map((cacheName) => {
-                    if (cacheName !== CACHE_NAME) {
+                    if (cacheName !== CACHE_NAME && cacheName !== STORAGE_IMG_CACHE) {
                         console.log('[SW] Borrando caché antiguo:', cacheName);
                         return caches.delete(cacheName);
                     }
@@ -135,7 +136,34 @@ self.addEventListener('fetch', (event) => {
 
     if (!request.url.startsWith('http')) return;
 
-    // ⚡ CRÍTICO: NUNCA interceptar ni cachear peticiones a Supabase, APIs REST o auth en el Service Worker.
+    // Caché Cache-First dedicado para imágenes públicas inmutables de Supabase Storage
+    // (evita re-descargar fotos de 1MB+ en cada render por el header no-cache de Storage)
+    const isSupabasePublicImage =
+        request.method === 'GET' &&
+        url.hostname.includes('supabase.co') &&
+        url.pathname.includes('/storage/v1/object/public/') &&
+        (/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url.pathname) || url.pathname.includes('/supplier-items/'));
+
+    if (isSupabasePublicImage) {
+        event.respondWith(
+            caches.open(STORAGE_IMG_CACHE).then(async (cache) => {
+                const cached = await cache.match(request);
+                if (cached) return cached;
+                try {
+                    const networkRes = await fetch(request);
+                    if (networkRes && (networkRes.ok || networkRes.type === 'opaque')) {
+                        cache.put(request, networkRes.clone());
+                    }
+                    return networkRes;
+                } catch (err) {
+                    return cached || Response.error();
+                }
+            })
+        );
+        return;
+    }
+
+    // ⚡ CRÍTICO: NUNCA interceptar ni cachear peticiones a Supabase REST o auth en el Service Worker.
     // La sincronización y soporte offline de datos se gestiona exclusivamente por IndexedDB (localDB.js).
     if (url.hostname.includes('supabase.co') || 
         url.pathname.includes('/rest/v1/') || 

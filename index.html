@@ -662,6 +662,10 @@
           <span class="material-symbols-outlined">local_shipping</span>
           <span data-i18n="navSuppliers">Proveedores</span>
         </a>
+        <a href="#" class="nav-item hidden" id="navItemUsers" data-view="users" title="Usuarios">
+          <span class="material-symbols-outlined">manage_accounts</span>
+          <span>Usuarios</span>
+        </a>
         <a href="#" class="nav-item" data-view="help" title="Configuración">
           <span class="material-symbols-outlined">settings</span>
           <span data-i18n="navHelp">Configuración</span>
@@ -858,11 +862,16 @@
       <div id="folderCardMenu" class="dropbox-folder-popover hidden"></div>
 
       <div id="recipesGrid" class="recipes-grid">
-        <div class="loading-inline" style="padding: 60px 20px; text-align: center; width: 100%;">
-          <div class="m3-contained-loader-wrapper" role="status" aria-live="polite">
-            <m3-loading-indicator contained size="48"></m3-loading-indicator>
-            <span class="m3-loading-text" id="initialLoadingText"><script>document.write(window.__initialLoadingText || "Cargando recetas...");</script></span>
+        <div class="m3-skeleton-wrapper" role="status" aria-live="polite" style="width: 100%; grid-column: 1 / -1;">
+          <div class="m3-skeleton-recipes-grid" aria-hidden="true">
+            <div class="m3-skeleton-recipe-card"><div class="m3-skeleton-recipe-head"><div class="m3-skeleton m3-skeleton-circle" style="width:38px;height:38px;"></div><div class="m3-skeleton m3-skeleton-title" style="width:58%;"></div></div><div class="m3-skeleton m3-skeleton-text" style="width:88%;margin-top:12px;"></div><div class="m3-skeleton m3-skeleton-text" style="width:62%;margin-top:8px;"></div><div class="m3-skeleton-recipe-foot"><div class="m3-skeleton m3-skeleton-pill" style="width:82px;height:24px;"></div><div class="m3-skeleton m3-skeleton-circle" style="width:28px;height:28px;"></div></div></div>
+            <div class="m3-skeleton-recipe-card"><div class="m3-skeleton-recipe-head"><div class="m3-skeleton m3-skeleton-circle" style="width:38px;height:38px;"></div><div class="m3-skeleton m3-skeleton-title" style="width:70%;"></div></div><div class="m3-skeleton m3-skeleton-text" style="width:84%;margin-top:12px;"></div><div class="m3-skeleton m3-skeleton-text" style="width:54%;margin-top:8px;"></div><div class="m3-skeleton-recipe-foot"><div class="m3-skeleton m3-skeleton-pill" style="width:94px;height:24px;"></div><div class="m3-skeleton m3-skeleton-circle" style="width:28px;height:28px;"></div></div></div>
+            <div class="m3-skeleton-recipe-card"><div class="m3-skeleton-recipe-head"><div class="m3-skeleton m3-skeleton-circle" style="width:38px;height:38px;"></div><div class="m3-skeleton m3-skeleton-title" style="width:52%;"></div></div><div class="m3-skeleton m3-skeleton-text" style="width:90%;margin-top:12px;"></div><div class="m3-skeleton m3-skeleton-text" style="width:66%;margin-top:8px;"></div><div class="m3-skeleton-recipe-foot"><div class="m3-skeleton m3-skeleton-pill" style="width:76px;height:24px;"></div><div class="m3-skeleton m3-skeleton-circle" style="width:28px;height:28px;"></div></div></div>
+            <div class="m3-skeleton-recipe-card"><div class="m3-skeleton-recipe-head"><div class="m3-skeleton m3-skeleton-circle" style="width:38px;height:38px;"></div><div class="m3-skeleton m3-skeleton-title" style="width:64%;"></div></div><div class="m3-skeleton m3-skeleton-text" style="width:82%;margin-top:12px;"></div><div class="m3-skeleton m3-skeleton-text" style="width:58%;margin-top:8px;"></div><div class="m3-skeleton-recipe-foot"><div class="m3-skeleton m3-skeleton-pill" style="width:88px;height:24px;"></div><div class="m3-skeleton m3-skeleton-circle" style="width:28px;height:28px;"></div></div></div>
+            <div class="m3-skeleton-recipe-card"><div class="m3-skeleton-recipe-head"><div class="m3-skeleton m3-skeleton-circle" style="width:38px;height:38px;"></div><div class="m3-skeleton m3-skeleton-title" style="width:55%;"></div></div><div class="m3-skeleton m3-skeleton-text" style="width:86%;margin-top:12px;"></div><div class="m3-skeleton m3-skeleton-text" style="width:60%;margin-top:8px;"></div><div class="m3-skeleton-recipe-foot"><div class="m3-skeleton m3-skeleton-pill" style="width:80px;height:24px;"></div><div class="m3-skeleton m3-skeleton-circle" style="width:28px;height:28px;"></div></div></div>
+            <div class="m3-skeleton-recipe-card"><div class="m3-skeleton-recipe-head"><div class="m3-skeleton m3-skeleton-circle" style="width:38px;height:38px;"></div><div class="m3-skeleton m3-skeleton-title" style="width:68%;"></div></div><div class="m3-skeleton m3-skeleton-text" style="width:79%;margin-top:12px;"></div><div class="m3-skeleton m3-skeleton-text" style="width:52%;margin-top:8px;"></div><div class="m3-skeleton-recipe-foot"><div class="m3-skeleton m3-skeleton-pill" style="width:90px;height:24px;"></div><div class="m3-skeleton m3-skeleton-circle" style="width:28px;height:28px;"></div></div></div>
           </div>
+          <span class="sr-only" id="initialLoadingText"><script>document.write(window.__initialLoadingText || "Cargando recetas...");</script></span>
         </div>
       </div>
 
@@ -904,6 +913,7 @@
 
       <!-- Pantalla de Configuración / Ajustes (Generado por JS) -->
       <div id="helpView" class="hidden"></div>
+      <div id="usersView" class="hidden"></div>
 
       <!-- Pantalla de Alergias (Generado por JS) -->
       <div id="allergensView" class="hidden"></div>

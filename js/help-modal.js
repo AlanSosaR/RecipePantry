@@ -33,11 +33,6 @@ class SettingsViewManager {
         this.container.innerHTML = `
             <div class="allergens-module" style="padding-top: 4px;">
 
-                <!-- 1. Tarjeta Independiente de Super Administrador: Gestión de Usuarios -->
-                <div id="superadmin-users-card" class="settings-panel-m3" style="display: none; margin-bottom: 24px;">
-                    <div id="superadmin-users-section"></div>
-                </div>
-
                 <!-- 1.1 Tarjeta Independiente: Gestión de Carta de Menú (Afuera de usuarios, adaptativa M3) -->
                 <div id="superadmin-menu-card" class="settings-panel-m3" style="display: none; margin-bottom: 24px;">
                     <style>
@@ -337,19 +332,10 @@ class SettingsViewManager {
             </div>
         `;
 
-        // Renderizar sección de Super Administrador si aplica
-        const adminSection = document.getElementById('superadmin-users-section');
-        const adminCard = document.getElementById('superadmin-users-card');
+        // Mostrar tarjeta de Gestión de Carta de Menú solo para Super Administrador
         const menuCard = document.getElementById('superadmin-menu-card');
-        if (adminSection && window.adminUsersManager) {
-            window.adminUsersManager.render(adminSection);
-            const isSuper = window.adminUsersManager.isSuperAdmin();
-            if (adminCard) {
-                adminCard.style.display = isSuper ? 'flex' : 'none';
-            }
-            if (menuCard) {
-                menuCard.style.display = isSuper ? 'flex' : 'none';
-            }
+        if (window.adminUsersManager && menuCard) {
+            menuCard.style.display = window.adminUsersManager.isSuperAdmin() ? 'flex' : 'none';
         }
 
         // Cargar estado offline y estado de notificaciones asíncronamente

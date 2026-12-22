@@ -9829,6 +9829,28 @@ body.selection-mode-active .list-header-m3 .m3-checkbox-wrapper,
     transition: height 0.32s cubic-bezier(0.25, 1, 0.5, 1), max-height 0.32s cubic-bezier(0.25, 1, 0.5, 1), border-radius 0.25s ease, transform 0.25s ease !important;
 }
 
+@media (max-width: 768px) {
+    .m3-form-bottom-sheet {
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100vh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+        border-top-left-radius: 0 !important;
+        border-top-right-radius: 0 !important;
+    }
+
+    .m3-form-bottom-sheet .m3-form-sheet-header {
+        padding-top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+    }
+
+    .m3-form-bottom-sheet .bottom-sheet-drag-handle,
+    .m3-form-bottom-sheet .m3-sheet-drag-handle,
+    .m3-form-bottom-sheet .sheet-drag-handle {
+        display: none !important;
+    }
+}
+
 .m3-form-bottom-sheet.is-fullscreen {
     height: 100vh !important;
     height: 100dvh !important;
@@ -16022,6 +16044,93 @@ body.dark-theme .context-menu-divider {
     }
 }
 
+/* Móvil (< 769px): Selector de carpetas como Bottom Sheet M3 Expressive */
+@media (max-width: 768px) {
+    .m3-folder-sheet-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 9998;
+        animation: m3SkeletonFadeIn 0.2s ease both;
+    }
+
+    .m3-folder-menu-popup {
+        position: fixed !important;
+        top: auto !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 75dvh !important;
+        border-radius: 28px 28px 0 0 !important;
+        padding: 10px 14px calc(18px + env(safe-area-inset-bottom, 0px)) 14px !important;
+        border: none !important;
+        box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.18) !important;
+        z-index: 9999 !important;
+        animation: m3FolderSheetUp 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+    }
+
+    .m3-folder-menu-popup::before {
+        content: "";
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 9999px;
+        background: #CBD5E1;
+        margin: 2px auto 12px auto;
+    }
+
+    @keyframes m3FolderSheetUp {
+        from { transform: translateY(105%); }
+        to { transform: translateY(0); }
+    }
+}
+
+.m3-folder-sticky-create {
+    position: sticky;
+    bottom: -18px;
+    z-index: 3;
+    background: #FFFFFF;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)) 0;
+    margin-top: 6px;
+    border-top: 1px solid #E2E8F0;
+}
+
+/* Móvil (< 769px): Botón Guardar Receta fijo en el footer del escáner OCR */
+@media (max-width: 768px) {
+    #step1,
+    #step1.ocr-step,
+    #step1.ocr-step.active {
+        transform: none !important;
+        filter: none !important;
+        will-change: auto !important;
+    }
+
+    #ocrResultBodyStep1 {
+        padding-bottom: 96px !important;
+    }
+
+    .ocr-save-footer-wrap {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) 16px !important;
+        background: rgba(255, 255, 255, 0.98) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-top: 1px solid #E2E8F0 !important;
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08) !important;
+        z-index: 950 !important;
+        box-sizing: border-box !important;
+    }
+}
+
 .m3-folder-items-container {
     display: flex;
     flex-direction: column;
@@ -20693,21 +20802,25 @@ m3-loading-indicator canvas {
     }
 }
 
-/* Móvil (< 769px) - Modal Side Sheet */
+/* Móvil (< 769px) - M3 Expressive Full-Height Bottom Sheet */
 @media (max-width: 768px) {
     .m3-product-side-sheet {
         position: fixed;
         top: 0;
+        left: 0;
         right: 0;
         bottom: 0;
+        width: 100%;
+        max-width: 100%;
         height: 100dvh;
-        width: 86vw;
-        max-width: 380px;
-        border-radius: var(--m3-sheet-radius) 0 0 var(--m3-sheet-radius);
-        box-shadow: -8px 0 32px rgba(0, 0, 0, 0.18);
+        max-height: 100dvh;
+        border-radius: 0;
+        box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.18);
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 16px);
         z-index: 1250;
-        transform: translateX(105%);
-        transition: transform 0.38s var(--m3-expressive-easing);
+        transform: translateY(105%);
+        transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
         overflow-y: auto;
         overscroll-behavior: contain;
         flex-direction: column;
@@ -20715,7 +20828,26 @@ m3-loading-indicator canvas {
     }
 
     .m3-product-side-sheet.active {
-        transform: translateX(0);
+        transform: translateY(0);
+    }
+
+    .m3-product-side-sheet .side-sheet-header {
+        border-radius: 0;
+        padding-top: 12px !important;
+    }
+
+    .m3-product-side-sheet .side-sheet-nav-arrow {
+        display: none !important;
+    }
+
+    .m3-product-side-sheet .side-sheet-body {
+        padding: 16px 20px 24px 20px !important;
+    }
+
+    .m3-product-side-sheet .side-sheet-hero-wrap {
+        width: 100%;
+        max-width: 440px;
+        margin: 0 auto;
     }
 
     .m3-side-sheet-backdrop {
@@ -22793,25 +22925,26 @@ body:has(.top-bar-m3.recipe-detail-active) .pc-detail-topbar,
 .m3-switch-row.is-on { background: var(--primary-light, #ECFDF5); }
 .m3-switch-title { font-size: 14px; font-weight: 700; color: var(--text-main, #0F172A); }
 .m3-switch-sub { font-size: 12px; font-weight: 400; color: #64748B; margin-top: 2px; }
-.m3-switch {
+button.m3-switch {
     position: relative;
     flex-shrink: 0;
     width: 52px;
     height: 32px;
     padding: 0;
     border-radius: var(--radius-full, 9999px);
-    border: 2px solid #94A3B8;
+    border: 2px solid #79747E;
     background: #E2E8F0;
     cursor: pointer;
+    box-sizing: border-box;
     transition: background 0.25s, border-color 0.25s, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.m3-switch.is-on { background: var(--primary, #10B981); border-color: var(--primary, #10B981); }
-.m3-switch:active { transform: scale(0.97); }
-.m3-switch:focus-visible { outline: 3px solid var(--primary, #10B981); outline-offset: 3px; }
-.m3-switch-thumb {
+button.m3-switch.is-on { background: var(--primary, #10B981); border-color: var(--primary, #10B981); }
+button.m3-switch:active { transform: scale(0.97); }
+button.m3-switch:focus-visible { outline: 3px solid var(--primary, #10B981); outline-offset: 3px; }
+button.m3-switch .m3-switch-thumb {
     position: absolute;
     top: 50%;
-    left: 4px;
+    left: 6px;
     width: 16px;
     height: 16px;
     border-radius: 50%;
@@ -22822,9 +22955,336 @@ body:has(.top-bar-m3.recipe-detail-active) .pc-detail-topbar,
     transform: translateY(-50%);
     transition: left 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s;
 }
-.m3-switch:hover .m3-switch-thumb { box-shadow: 0 0 0 8px rgba(100, 116, 139, 0.08); }
-.m3-switch:active .m3-switch-thumb { width: 28px; height: 28px; left: 2px; box-shadow: 0 0 0 8px rgba(100, 116, 139, 0.12); }
-.m3-switch.is-on .m3-switch-thumb { left: 22px; width: 24px; height: 24px; background: var(--on-primary, #FFFFFF); color: var(--primary-dark, #047857); }
-.m3-switch.is-on:hover .m3-switch-thumb { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1); }
-.m3-switch.is-on:active .m3-switch-thumb { left: 20px; width: 28px; height: 28px; box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.14); }
-.m3-switch-thumb .material-symbols-outlined { font-size: 16px; font-weight: 700; }
+button.m3-switch:hover .m3-switch-thumb { box-shadow: 0 0 0 8px rgba(100, 116, 139, 0.08); }
+button.m3-switch:active .m3-switch-thumb { width: 28px; height: 28px; left: 0px; box-shadow: 0 0 0 8px rgba(100, 116, 139, 0.12); }
+button.m3-switch.is-on .m3-switch-thumb { left: 22px; width: 24px; height: 24px; background: var(--on-primary, #FFFFFF); color: var(--primary-dark, #047857); }
+button.m3-switch.is-on:hover .m3-switch-thumb { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1); }
+button.m3-switch.is-on:active .m3-switch-thumb { left: 20px; width: 28px; height: 28px; box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.14); }
+button.m3-switch .m3-switch-thumb .material-symbols-outlined { font-size: 16px; font-weight: 700; }
+button.m3-switch:not(.is-on) .m3-switch-thumb .material-symbols-outlined { opacity: 0; }
+
+/* Checkbox-based Material 3 Switch (official Google M3 specs) */
+label.m3-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 52px;
+    height: 32px;
+    border: none !important;
+    background: transparent !important;
+    padding: 0;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+label.m3-switch .m3-switch-track {
+    position: absolute;
+    inset: 0;
+    background-color: #E2E8F0;
+    border: 2px solid #79747E;
+    border-radius: 9999px;
+    box-sizing: border-box;
+    transition: background-color 0.25s cubic-bezier(0.2, 0, 0, 1), border-color 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+label.m3-switch .m3-switch-thumb {
+    position: absolute;
+    top: 50%;
+    left: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #64748B;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    transform: translateY(-50%);
+    transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+}
+label.m3-switch .m3-switch-thumb .material-symbols-outlined {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+label.m3-switch input:checked + .m3-switch-track {
+    background-color: var(--primary, #10B981);
+    border-color: var(--primary, #10B981);
+}
+label.m3-switch input:checked + .m3-switch-track .m3-switch-thumb {
+    left: 22px;
+    width: 24px;
+    height: 24px;
+    background-color: #FFFFFF;
+    color: var(--primary-dark, #047857);
+    transform: translateY(-50%);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+label.m3-switch input:checked + .m3-switch-track .m3-switch-thumb .material-symbols-outlined {
+    opacity: 1;
+}
+label.m3-switch:hover .m3-switch-thumb {
+    box-shadow: 0 0 0 8px rgba(100, 116, 139, 0.08);
+}
+label.m3-switch:hover input:checked + .m3-switch-track .m3-switch-thumb {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1);
+}
+label.m3-switch:active .m3-switch-thumb {
+    width: 28px;
+    height: 28px;
+    left: 0px;
+}
+label.m3-switch:active input:checked + .m3-switch-track .m3-switch-thumb {
+    width: 28px;
+    height: 28px;
+    left: 20px;
+}
+
+/* =========================================================================
+   Material 3 Expressive — Skeleton Loaders (Stable Layouts)
+   Ref: https://m3.material.io/styles/motion/transitions/applying-transitions
+   ========================================================================= */
+.m3-skeleton-wrapper {
+    width: 100%;
+    box-sizing: border-box;
+    animation: m3SkeletonFadeIn 0.35s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.m3-skeleton {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(
+        90deg,
+        #eef2f0 0%,
+        #e7eeea 35%,
+        #f2f6f4 50%,
+        #e7eeea 65%,
+        #eef2f0 100%
+    );
+    background-size: 220% 100%;
+    border-radius: var(--radius-md, 12px);
+    animation: m3SkeletonShimmer 2.2s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+.m3-skeleton-circle {
+    border-radius: 50%;
+}
+
+.m3-skeleton-pill {
+    border-radius: var(--radius-full, 9999px);
+}
+
+.m3-skeleton-title {
+    height: 18px;
+    border-radius: var(--radius-full, 9999px);
+}
+
+.m3-skeleton-text {
+    height: 12px;
+    border-radius: var(--radius-full, 9999px);
+}
+
+.m3-skeleton-hero {
+    width: 100%;
+    height: 200px;
+    border-radius: var(--radius-xl, 24px);
+}
+
+.m3-skeleton-recipes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    width: 100%;
+    padding: 4px 0 24px 0;
+    box-sizing: border-box;
+}
+
+.m3-skeleton-recipe-card,
+.m3-skeleton-card {
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: var(--radius-xl, 20px);
+    padding: 18px;
+    box-sizing: border-box;
+}
+
+.m3-skeleton-recipe-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.m3-skeleton-recipe-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.m3-skeleton-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.m3-skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: var(--radius-lg, 18px);
+    box-sizing: border-box;
+}
+
+.m3-skeleton-row-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.m3-skeleton-metric-card {
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: var(--radius-md, 14px);
+    padding: 12px 10px;
+    box-sizing: border-box;
+}
+
+.m3-skeleton-generic {
+    padding: 16px;
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: var(--radius-xl, 24px);
+    box-sizing: border-box;
+}
+
+@keyframes m3SkeletonShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@keyframes m3SkeletonFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+    .m3-skeleton-recipes-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m3-skeleton,
+    .m3-skeleton-wrapper {
+        animation: none;
+    }
+}
+
+/* Pull-to-Refresh Content Skeleton Overlay (keeps real Header visible & stable) */
+.m3-page-skeleton-overlay {
+    position: fixed;
+    top: 72px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    background: var(--bg, #F8FAFC);
+    padding: 16px 16px 24px 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    opacity: 1;
+    transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.m3-page-skeleton-overlay.is-hiding {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.m3-page-skeleton-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.m3-page-skeleton-body {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.m3-page-skeleton-folders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.m3-page-skeleton-folder-chip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: var(--radius-lg, 18px);
+}
+
+@media (max-width: 640px) {
+    .m3-page-skeleton-folders {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+}
+
+/* Hide FAB gently while pull-to-refresh skeleton is active */
+#m3FabMenuContainer,
+.m3-fab-menu-container {
+    transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body.is-page-refreshing #m3FabMenuContainer,
+body.is-page-refreshing .m3-fab-menu-container {
+    opacity: 0 !important;
+    transform: scale(0.75) translateY(16px) !important;
+    pointer-events: none !important;
+}
+
+/* En móvil, el botón Actualizar de Gestión de Usuarios se oculta (se usa pull-to-refresh) */
+@media (max-width: 768px) {
+    #btn-admin-refresh-users {
+        display: none !important;
+    }
+}

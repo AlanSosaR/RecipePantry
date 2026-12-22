@@ -40,7 +40,7 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 // Control de ritmo: serializa llamadas concurrentes y mantiene un hueco mínimo
 // entre peticiones para minimizar los 429 por ráfagas (burst rate limiting).
 // ─────────────────────────────────────────────────────────────────────────────
-const MIN_GAP_MS = 1100;
+const MIN_GAP_MS = 250;
 let _geminiQueue = Promise.resolve();
 let _lastRequestAt = 0;
 
@@ -59,11 +59,8 @@ async function _enqueue(task) {
     return run;
 }
 
-// Cadena de modelos a probar cuando la cuota del modelo principal está agotada.
-// Verificados con esta key (2026-09): gemini-2.5-flash da 429 (cuota 0); los
-// siguientes responden 200: gemini-3.6-flash, gemini-3.5-flash-lite,
-// gemini-3.1-flash-lite, gemini-2.5-flash-lite.
-const MODEL_CHAIN = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+// Cadena de modelos ordenados por velocidad y disponibilidad verificada:
+const MODEL_CHAIN = ['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 
 // Backoff con jitter (±20%) para evitar reintentos en sincronía.
 const _mb = (ms) => Math.round(ms * (0.8 + Math.random() * 0.4));
@@ -93,7 +90,7 @@ window.callGemini = async function(options = {}) {
         text = '',
         image = null,
         mimeType = 'image/jpeg',
-        model = 'gemini-3.6-flash',
+        model = 'gemini-2.5-flash',
         temperature = 0.1,
         maxOutputTokens = 2048,
         responseMimeType = null
@@ -120,20 +117,34 @@ window.callGemini = async function(options = {}) {
         };
 
         const chain = [model, ...MODEL_CHAIN.filter(m => m !== model)];
-        const maxAttemptsPerModel = 3;
+        const maxAttemptsPerModel = 2;
+        const REQUEST_TIMEOUT_MS = 12000;
         let lastErr = null;
 
         for (const currentModel of chain) {
             const url = GEMINI_ENDPOINT(currentModel, apiKey);
+            const modelGenConfig = { ...generationConfig };
+            if (currentModel.startsWith('gemini-2.5-flash')) {
+                // Desactivar razonamiento extendido innecesario en extracción OCR JSON para respuesta 3x más rápida
+                modelGenConfig.thinkingConfig = { thinkingBudget: 0 };
+            }
+            const modelBody = JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: modelGenConfig
+            });
 
             for (let attempt = 1; attempt <= maxAttemptsPerModel; attempt++) {
+                const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const timeoutId = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
                 try {
                     await _checkQuotaPause();
                     const response = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(body)
+                        body: modelBody,
+                        signal: controller ? controller.signal : undefined
                     });
+                    if (timeoutId) clearTimeout(timeoutId);
 
                     if (response.ok) {
                         const data = await response.json();
@@ -148,7 +159,13 @@ window.callGemini = async function(options = {}) {
                         throw new Error(`Gemini no devolvió contenido${errSuffix}`);
                     }
 
-                    const isRetryable = (response.status === 429 || response.status === 503);
+                    // 503 (alta demanda) o 404 (modelo retirado) -> saltar rápido al siguiente modelo
+                    if (response.status === 503 || response.status === 404) {
+                        lastErr = new Error(`Modelo ${currentModel} no disponible (HTTP ${response.status})`);
+                        break;
+                    }
+
+                    const isRetryable = (response.status === 429);
                     const retryAfter = response.headers?.get?.('retry-after');
                     const retrySecs = retryAfter ? parseInt(retryAfter, 10) : NaN;
 
@@ -160,7 +177,7 @@ window.callGemini = async function(options = {}) {
                             break;
                         }
                         if (attempt < maxAttemptsPerModel) {
-                            const delay = _mb(Math.min(2000 * Math.pow(2, attempt - 1), 30000));
+                            const delay = _mb(Math.min(1500 * attempt, 8000));
                             await sleep(delay);
                             continue;
                         }
@@ -176,6 +193,11 @@ window.callGemini = async function(options = {}) {
                     throw new Error(errMessage);
 
                 } catch (err) {
+                    if (timeoutId) clearTimeout(timeoutId);
+                    if (err && err.name === 'AbortError') {
+                        lastErr = new Error(`Timeout esperando a ${currentModel}`);
+                        break;
+                    }
                     const isNetwork = err && err.name === 'TypeError';
                     if (isNetwork && attempt < maxAttemptsPerModel) {
                         await sleep(_mb(1000 * attempt));
@@ -184,7 +206,7 @@ window.callGemini = async function(options = {}) {
                     throw err;
                 }
             }
-            // Cuota agotada para este modelo → probar el siguiente en la cadena.
+            // Modelo falló o saturado → probar el siguiente en la cadena.
         }
 
         _markQuotaPause(30000);

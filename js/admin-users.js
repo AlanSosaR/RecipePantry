@@ -52,12 +52,19 @@
 
             const checkAndRender = () => {
                 if (typeof document === 'undefined' || !document.getElementById) return;
-                const adminSection = document.getElementById('superadmin-users-section');
-                const adminCard = document.getElementById('superadmin-users-card');
-                if (adminSection && this.isSuperAdmin() && adminSection.children.length === 0) {
-                    console.log('⚡ [AdminUsersManager] Autenticación reactiva detectada: renderizando panel Super Admin');
-                    this.render(adminSection);
-                    if (adminCard) adminCard.style.display = 'flex';
+                const isSuper = this.isSuperAdmin();
+
+                // Mostrar/ocultar enlace exclusivo en el sidebar solo para Super Admin
+                const navItemUsers = document.getElementById('navItemUsers');
+                if (navItemUsers) {
+                    navItemUsers.classList.toggle('hidden', !isSuper);
+                }
+
+                const usersView = document.getElementById('usersView');
+                const currentView = document.documentElement.getAttribute('data-current-view') ||
+                    (window.dashboard && window.dashboard.currentView);
+                if (usersView && isSuper && currentView === 'users' && usersView.children.length === 0) {
+                    this.render(usersView);
                 }
             };
 
@@ -74,7 +81,7 @@
 
             if (typeof window !== 'undefined' && window.location) {
                 const urlParams = new URLSearchParams(window.location.search);
-                if (urlParams.get('view') === 'help') {
+                if (urlParams.get('view') === 'help' || urlParams.get('view') === 'users') {
                     let attempts = 0;
                     const interval = setInterval(() => {
                         attempts++;
@@ -100,7 +107,7 @@
                     searchInput.addEventListener('input', (e) => {
                         const currentView = document.documentElement.getAttribute('data-current-view') || 
                                             (window.dashboard && window.dashboard.currentView);
-                        if (currentView === 'help' && this.isSuperAdmin()) {
+                        if ((currentView === 'users' || currentView === 'help') && this.isSuperAdmin()) {
                             this.handleSearch(e.target.value);
                         }
                     });
@@ -312,8 +319,8 @@
                             }
                         }
 
-                        /* Móvil: Material 3 Expressive Bottom Sheet con la misma física y transición de las recetas */
-                        @media (max-width: 640px) {
+                        /* Móvil: Material 3 Expressive Full-Height Bottom Sheet */
+                        @media (max-width: 768px) {
                             .admin-detail-backdrop {
                                 align-items: flex-end;
                                 justify-content: center;
@@ -322,15 +329,14 @@
                             .admin-detail-sheet {
                                 width: 100% !important;
                                 max-width: 100% !important;
-                                border-radius: 28px 28px 0 0 !important;
-                                max-height: 92vh !important;
-                                box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.22) !important;
-                                border-top: 1px solid var(--border, #E2E8F0) !important;
-                                border-left: none !important;
-                                border-right: none !important;
-                                border-bottom: none !important;
+                                height: 100dvh !important;
+                                max-height: 100dvh !important;
+                                border-radius: 0 !important;
+                                box-shadow: none !important;
+                                border: none !important;
                                 transform: translateY(0);
                                 transition: height 0.45s cubic-bezier(0.25, 1, 0.5, 1), transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+                                padding-top: 0 !important;
                                 padding-bottom: max(16px, env(safe-area-inset-bottom));
                                 overscroll-behavior: contain;
                                 overflow-y: auto !important;
@@ -338,19 +344,18 @@
                                 touch-action: pan-y;
                                 box-sizing: border-box !important;
                             }
+                            .admin-detail-sheet .admin-sheet-header {
+                                padding-top: max(18px, calc(env(safe-area-inset-top) + 12px)) !important;
+                                margin-top: 0 !important;
+                                width: 100% !important;
+                                box-sizing: border-box !important;
+                            }
                             .admin-detail-sheet.is-expanded {
-                                height: 92vh !important;
-                                max-height: 92vh !important;
+                                height: 100dvh !important;
+                                max-height: 100dvh !important;
                             }
                             .admin-sheet-drag-handle {
-                                display: block !important;
-                                width: 38px;
-                                height: 4px;
-                                background: #CBD5E1;
-                                border-radius: 4px;
-                                margin: 6px auto 14px auto;
-                                cursor: pointer;
-                                flex-shrink: 0;
+                                display: none !important;
                                 transition: background 0.2s, transform 0.15s;
                             }
                             .admin-sheet-drag-handle:active {
@@ -432,24 +437,6 @@
                         </div>
                     </div>
 
-                    <!-- Métricas M3 Expressive (KPIs) en una sola barra unificada -->
-                    <div id="admin-users-metrics" style="
-                        display: grid;
-                        grid-template-columns: repeat(3, 1fr);
-                        gap: 8px;
-                        background: #F8FAFC;
-                        border: 1px solid #E2E8F0;
-                        border-radius: 16px;
-                        padding: 12px 10px;
-                        margin-bottom: 8px;
-                    ">
-                        <!-- Skeleton inicial -->
-                        <div style="grid-column: 1 / -1; text-align: center; padding: 8px; color: #64748B; font-size: 13px;">
-                            <span class="material-symbols-outlined" style="font-size: 20px; color: #10B981; animation: spin 1.2s linear infinite; vertical-align: middle;">sync</span>
-                            <span style="margin-left: 6px;">${isEn ? 'Loading metrics...' : 'Cargando métricas...'}</span>
-                        </div>
-                    </div>
-
                     <!-- Lista de Usuarios M3 -->
                     <div id="admin-users-list" style="
                         display: flex;
@@ -459,11 +446,10 @@
                         overflow-y: auto;
                         padding-right: 4px;
                     ">
-                        <!-- Se llena dinámicamente -->
+                        ${window.utils && window.utils.getSkeletonHtml ? window.utils.getSkeletonHtml('users', 4) : ''}
                     </div>
 
                 </div>
-                <div style="border-top: 1px solid #E2E8F0; margin: 4px -2px 0 -2px;"></div>
 
                 <!-- Modal (PC) / Bottom Sheet (Móvil) de Detalle de Usuario M3 Expressive -->
                 <div id="admin-user-detail-modal" class="admin-detail-backdrop hidden" 
@@ -999,9 +985,16 @@
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px;">
                             <div>
                                 <span style="font-size: 11px; color: #94A3B8;">${isEn ? 'Created Recipes:' : 'Recetas Creadas:'}</span>
-                                <div id="user-recipes-count-${user.id}" style="font-size: 13.5px; font-weight: 800; color: #059669;">
-                                    ${user.recipes_count !== undefined ? user.recipes_count : (isEn ? 'Loading...' : 'Consultando...')}
-                                </div>
+                                <button type="button"
+                                    onclick="window.adminUsersManager.openUserRecipesSheet('${user.id}')"
+                                    title="${isEn ? 'View user recipes (read-only)' : 'Ver recetas del usuario (solo lectura)'}"
+                                    style="display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 3px 10px 3px 10px; border-radius: 9999px; border: 1px solid #BBF7D0; background: #ECFDF5; color: #059669; font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; transition: transform 0.15s ease, background 0.15s ease;"
+                                    onmousedown="this.style.transform='scale(0.95)'"
+                                    onmouseup="this.style.transform='scale(1)'"
+                                    onmouseleave="this.style.transform='scale(1)'">
+                                    <span id="user-recipes-count-${user.id}">${user.recipes_count !== undefined ? user.recipes_count : (isEn ? 'Loading...' : 'Consultando...')}</span>
+                                    <span class="material-symbols-outlined" style="font-size: 15px;">chevron_right</span>
+                                </button>
                             </div>
                             <div>
                                 <span style="font-size: 11px; color: #94A3B8;">${isEn ? 'Created Notes:' : 'Notas Creadas:'}</span>
@@ -1773,14 +1766,14 @@
 
             // Si se desea activar, activar directamente con el modo configurado (o 'shared' por defecto)
             if (grantAccess) {
-                await this.handleSetSuppliersAccess(userId, true, user.suppliers_mode || 'shared');
+                await this._executeToggleSuppliersAccess(userId, true, user.suppliers_mode || 'shared');
                 return;
             }
 
-            // Si se desea desactivar, pedir confirmación estándar
+            // Si se desea desactivar, pedir confirmación estándar (3 filas con usuario en verde)
             const confirmMsg = isEn
-                ? `Remove suppliers access for ${user.email}? The module will be hidden from their navigation.`
-                : `¿Deseas desactivar el acceso a Proveedores para ${user.email}? El módulo se ocultará de su navegación.`;
+                ? `<div style="display:flex;flex-direction:column;gap:4px;"><div>Disable Suppliers access?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">The module will be hidden from their navigation.</div></div>`
+                : `<div style="display:flex;flex-direction:column;gap:4px;"><div>¿Deseas desactivar el acceso a Proveedores?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">El módulo se ocultará de su navegación.</div></div>`;
 
             const actionBtn = isEn ? 'Disable Suppliers' : 'Desactivar Proveedores';
             const cancelBtn = isEn ? 'Cancel' : 'Cancelar';
@@ -1792,9 +1785,15 @@
             const rollbackSwitch = () => {
                 const switchEl = document.getElementById(`switch-suppliers-access-${userId}`);
                 if (switchEl) {
-                    switchEl.checked = user.can_access_suppliers === true;
+                    const realState = Boolean(user.can_access_suppliers);
+                    switchEl.checked = realState;
+                    const icon = switchEl.parentElement?.querySelector('.m3-switch-thumb .material-symbols-outlined');
+                    if (icon) icon.textContent = realState ? 'check' : 'close';
                 }
             };
+
+            // Mantener el switch en su estado real hasta que el usuario confirme
+            rollbackSwitch();
 
             const triggerAction = window.showActionToast || window.utils?.showActionToast;
 
@@ -2144,15 +2143,17 @@
                     ? (isEn ? 'Empty module' : 'Módulo vacío (propio)')
                     : (isEn ? 'Shared suppliers' : 'Proveedores compartidos');
 
+                const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.email;
+                const userHighlight = `<span style="color: var(--primary-dark, #047857); font-weight: 700;">${fullName}</span>`;
                 const toastMsg = grantAccess
                     ? (isEn
-                        ? `🚚 Suppliers access granted to ${user.first_name || user.email} (${modeLabel})`
-                        : `🚚 Acceso a Proveedores activado para ${user.first_name || user.email} (${modeLabel})`)
+                        ? `Suppliers access granted to ${userHighlight} (${modeLabel})`
+                        : `Acceso a Proveedores activado para ${userHighlight} (${modeLabel})`)
                     : (isEn
-                        ? `🚫 Suppliers access disabled for ${user.first_name || user.email}`
-                        : `🚫 Acceso a Proveedores desactivado para ${user.first_name || user.email}`);
+                        ? `Suppliers access disabled for ${userHighlight}`
+                        : `Acceso a Proveedores desactivado para ${userHighlight}`);
 
-                this.notify(toastMsg, grantAccess ? 'success' : 'info', 3500);
+                this.notify(toastMsg, grantAccess ? 'success' : 'error', 3500);
 
             } catch (err) {
                 console.error('❌ Error al actualizar permisos de proveedores:', err);
@@ -2179,11 +2180,11 @@
             const isEn = this.isEnglish();
             const confirmMsg = grantAccess
                 ? (isEn 
-                    ? `Grant access to ${user.email}? The user will be able to use the application again.` 
-                    : `¿Deseas conceder acceso a ${user.email}? El usuario podrá volver a usar la aplicación.`)
+                    ? `<div style="display:flex;flex-direction:column;gap:4px;"><div>Grant app access?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">The user will be able to use the app again.</div></div>`
+                    : `<div style="display:flex;flex-direction:column;gap:4px;"><div>¿Deseas conceder acceso a la app?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">El usuario podrá volver a usar la aplicación.</div></div>`)
                 : (isEn 
-                    ? `Are you sure you want to revoke access for ${user.email}? Their session will close immediately.` 
-                    : `¿Estás seguro de revocar el acceso a ${user.email}? Su sesión se cerrará inmediatamente.`);
+                    ? `<div style="display:flex;flex-direction:column;gap:4px;"><div>Revoke app access?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">Their session will close immediately.</div></div>`
+                    : `<div style="display:flex;flex-direction:column;gap:4px;"><div>¿Estás seguro de revocar el acceso?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">Su sesión se cerrará inmediatamente.</div></div>`);
 
             const actionBtn = grantAccess 
                 ? (isEn ? 'Grant Access' : 'Conceder Acceso') 
@@ -2197,9 +2198,15 @@
             const rollbackSwitch = () => {
                 const switchEl = document.getElementById(`switch-app-access-${userId}`);
                 if (switchEl) {
-                    switchEl.checked = user.is_active !== false;
+                    const realState = user.is_active !== false;
+                    switchEl.checked = realState;
+                    const icon = switchEl.parentElement?.querySelector('.m3-switch-thumb .material-symbols-outlined');
+                    if (icon) icon.textContent = realState ? 'check' : 'close';
                 }
             };
+
+            // Mantener el switch en su estado real hasta que el usuario confirme
+            rollbackSwitch();
 
             const triggerAction = window.showActionToast || window.utils?.showActionToast;
 
@@ -2261,13 +2268,15 @@
                 this.renderList();
                 this.openUserModal(userId);
 
+                const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.email;
+                const userHighlight = `<span style="color: var(--primary-dark, #047857); font-weight: 700;">${fullName}</span>`;
                 const toastMsg = grantAccess
                     ? (isEn 
-                        ? `✅ Access granted to ${user.first_name || user.email}`
-                        : `✅ Acceso concedido a ${user.first_name || user.email}`)
+                        ? `Access granted to ${userHighlight}`
+                        : `Acceso concedido a ${userHighlight}`)
                     : (isEn 
-                        ? `⛔ Access revoked for ${user.first_name || user.email}`
-                        : `⛔ Acceso revocado a ${user.first_name || user.email}`);
+                        ? `Access revoked for ${userHighlight}`
+                        : `Acceso revocado a ${userHighlight}`);
 
                 this.notify(toastMsg, grantAccess ? 'success' : 'error', 3000);
 
@@ -2318,10 +2327,10 @@
                 return;
             }
 
-            // Si se desea desactivar, pedir confirmación estándar
+            // Si se desea desactivar, pedir confirmación estándar (3 filas con usuario en verde)
             const confirmMsg = isEn
-                ? `Remove Prep List & Tasks access for ${user.email}? The module will be hidden from their navigation.`
-                : `¿Deseas desactivar el acceso a Prep List & Tareas para ${user.email}? El módulo se ocultará de su menú.`;
+                ? `<div style="display:flex;flex-direction:column;gap:4px;"><div>Disable Prep List & Tasks access?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">The module will be hidden from their navigation.</div></div>`
+                : `<div style="display:flex;flex-direction:column;gap:4px;"><div>¿Deseas desactivar Prep List & Tareas?</div><div style="color:var(--primary-dark, #047857);font-weight:700;word-break:break-all;">${user.email}</div><div style="color:#64748B;font-weight:500;font-size:13px;">El módulo se ocultará de su menú.</div></div>`;
 
             const actionBtn = isEn ? 'Disable Prep List' : 'Desactivar Módulo';
             const cancelBtn = isEn ? 'Cancel' : 'Cancelar';
@@ -2333,9 +2342,15 @@
             const rollbackSwitch = () => {
                 const switchEl = document.getElementById(`switch-tasks-access-${userId}`);
                 if (switchEl) {
-                    switchEl.checked = user.can_access_tasks === true;
+                    const realState = Boolean(user.can_access_tasks);
+                    switchEl.checked = realState;
+                    const icon = switchEl.parentElement?.querySelector('.m3-switch-thumb .material-symbols-outlined');
+                    if (icon) icon.textContent = realState ? 'check' : 'close';
                 }
             };
+
+            // Mantener el switch en su estado real hasta que el usuario confirme
+            rollbackSwitch();
 
             const triggerAction = window.showActionToast || window.utils?.showActionToast;
 
@@ -2676,13 +2691,15 @@
                 this.renderList();
                 this.openUserModal(userId);
 
+                const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.email;
+                const userHighlight = `<span style="color: var(--primary-dark, #047857); font-weight: 700;">${fullName}</span>`;
                 const toastMsg = canAccess
                     ? (mode === 'shared' 
-                        ? (isEn ? `✅ Prep List module enabled (Shared) for ${user.first_name || user.email}` : `✅ Módulo Prep List habilitado (Compartido) para ${user.first_name || user.email}`)
-                        : (isEn ? `🔒 Prep List module enabled (Private) for ${user.first_name || user.email}` : `🔒 Módulo Prep List habilitado (Privado) para ${user.first_name || user.email}`))
-                    : (isEn ? `⛔ Prep List module disabled for ${user.first_name || user.email}` : `⛔ Módulo Prep List deshabilitado para ${user.first_name || user.email}`);
+                        ? (isEn ? `Prep List module enabled (Shared) for ${userHighlight}` : `Módulo Prep List habilitado (Compartido) para ${userHighlight}`)
+                        : (isEn ? `Prep List module enabled (Private) for ${userHighlight}` : `Módulo Prep List habilitado (Privado) para ${userHighlight}`))
+                    : (isEn ? `Prep List module disabled for ${userHighlight}` : `Módulo Prep List deshabilitado para ${userHighlight}`);
 
-                this.notify(toastMsg, 'success', 2800);
+                this.notify(toastMsg, canAccess ? 'success' : 'error', 2800);
             } catch (err) {
                 console.error('❌ Error al actualizar permisos de Prep List:', err);
                 this.notify(isEn ? 'Error saving module permissions' : 'Error al guardar permisos del módulo', 'error');
@@ -2790,7 +2807,7 @@
 
                 const successMsg = isEn 
                     ? `🗑️ User ${user.email} permanently deleted from database`
-                    : `🗑️ Usuario ${user.email} eliminado permanentemente de la base de datos`;
+                    : `Usuario <span style="color: var(--primary-dark, #047857); font-weight: 700;">${user.email}</span> eliminado permanentemente de la base de datos`;
 
                 this.notify(successMsg, 'success', 3500);
 
@@ -2806,6 +2823,612 @@
                     btn.disabled = false;
                     btn.innerHTML = origHTML;
                 }
+            }
+        }
+
+        /**
+         * Super Admin: Abre un Bottom Sheet (móvil pantalla completa) / Modal (PC)
+         * con las recetas de un usuario en modo solo lectura + botón Copiar a mi recetario.
+         */
+        async openUserRecipesSheet(userId) {
+            if (!this.isSuperAdmin()) return;
+            const user = this.users.find(u => u.id === userId);
+            if (!user || !window.supabaseClient) return;
+
+            const isEn = this.isEnglish();
+            const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.email;
+            const existing = document.getElementById('admin-user-recipes-overlay');
+            if (existing) existing.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'admin-user-recipes-overlay';
+            overlay.className = 'admin-user-recipes-overlay';
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:100050;display:flex;align-items:center;justify-content:center;opacity:1;pointer-events:auto;';
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) overlay.remove();
+            });
+
+            const sheet = document.createElement('div');
+            sheet.className = 'admin-user-recipes-sheet';
+            sheet.style.cssText = 'background:#FFFFFF;width:100%;max-width:560px;max-height:88vh;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.25);';
+            if (window.innerWidth <= 768) {
+                sheet.style.cssText = 'background:#FFFFFF;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column;overflow:hidden;';
+            }
+
+            sheet.innerHTML = `
+                <div class="admin-sheet-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(18px, calc(env(safe-area-inset-top) + 12px)) 18px 14px 18px;border-bottom:1px solid #E2E8F0;background:linear-gradient(135deg,#F8FAFC 0%,#ECFDF5 100%);flex-shrink:0;">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                        <button type="button" id="aur-back-btn" style="display:none;width:36px;height:36px;border-radius:50%;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">
+                            <span class="material-symbols-outlined" style="font-size:20px;">arrow_back</span>
+                        </button>
+                        <div style="min-width:0;">
+                            <div id="aur-title" style="font-size:16px;font-weight:800;color:#064E3B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                ${isEn ? `Recipes · ${fullName}` : `Recetas de ${fullName}`}
+                            </div>
+                            <div id="aur-subtitle" style="font-size:12px;color:#64748B;margin-top:2px;">
+                                ${isEn ? 'Read-only · Loading...' : 'Solo lectura · Consultando...'}
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" id="aur-close-btn" style="width:36px;height:36px;border-radius:50%;border:1px solid #E2E8F0;background:#FFFFFF;color:#475569;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">
+                        <span class="material-symbols-outlined" style="font-size:19px;">close</span>
+                    </button>
+                </div>
+                <div id="aur-search-wrap" style="padding:12px 16px 8px 16px;background:#FFFFFF;border-bottom:1px solid #F1F5F9;flex-shrink:0;">
+                    <div style="position:relative;display:flex;align-items:center;">
+                        <span class="material-symbols-outlined" style="position:absolute;left:12px;color:#94A3B8;font-size:20px;">search</span>
+                        <input id="aur-search-input" type="text" placeholder="${isEn ? 'Filter recipes or folder...' : 'Filtrar por nombre o carpeta...'}" style="width:100%;height:42px;border-radius:9999px;border:1px solid #E2E8F0;background:#F8FAFC;padding:0 16px 0 40px;font-size:14px;color:#0F172A;outline:none;font-family:inherit;box-sizing:border-box;" />
+                    </div>
+                </div>
+                <div id="aur-body" style="flex:1;overflow-y:auto;padding:14px 16px max(24px, env(safe-area-inset-bottom)) 16px;background:#F8FAFC;overscroll-behavior:contain;">
+                    ${window.utils && window.utils.getSkeletonHtml ? window.utils.getSkeletonHtml('notes', 5) : '<div style="padding:24px;text-align:center;color:#64748B;">Cargando...</div>'}
+                </div>
+            `;
+
+            overlay.appendChild(sheet);
+            document.body.appendChild(overlay);
+
+            sheet.querySelector('#aur-close-btn').addEventListener('click', () => overlay.remove());
+
+            // Soporte botón Atrás del navegador/móvil dentro del visor de recetas
+            if (!this._aurPopstateBound) {
+                this._aurPopstateBound = true;
+                window.addEventListener('popstate', () => {
+                    const ov = document.getElementById('admin-user-recipes-overlay');
+                    if (!ov || !this._inspectedUser) return;
+                    const sh = ov.querySelector('.admin-user-recipes-sheet');
+                    if (!sh) return;
+                    if (this._aurInRecipeDetail) {
+                        this._aurInRecipeDetail = false;
+                        const searchVal = sh.querySelector('#aur-search-input')?.value || '';
+                        this._renderUserRecipesList(sh, this._inspectedUser, searchVal);
+                    } else if (this._inspectedUserFolder) {
+                        this._inspectedUserFolder = null;
+                        this._renderUserRecipesList(sh, this._inspectedUser, '');
+                    } else {
+                        ov.remove();
+                    }
+                });
+            }
+            this._aurInRecipeDetail = false;
+            try { history.pushState({ aurLevel: 'list' }, ''); } catch (e) {}
+
+            try {
+                const identities = [user.id, user.auth_user_id].filter(Boolean);
+                const orFilter = identities.map(id => `user_id.eq.${id}`).join(',');
+                const { data, error } = await window.supabaseClient
+                    .from('recipes')
+                    .select('id, user_id, name_es, name_en, description_es, description_en, pantry_es, pantry_en, personal_notes, is_favorite, updated_at, is_active')
+                    .or(orFilter)
+                    .eq('is_active', true)
+                    .order('updated_at', { ascending: false })
+                    .limit(500);
+
+                if (error) throw error;
+                const ownRecipes = Array.isArray(data) ? data : [];
+                const seenIds = new Set(ownRecipes.map(r => r.id));
+
+                // Incluir también las carpetas compartidas aceptadas del usuario (ej. Stanley)
+                try {
+                    const { data: memberships } = await window.supabaseClient
+                        .from('shared_folder_members')
+                        .select('folder_name, role, status')
+                        .eq('user_id', user.id)
+                        .eq('status', 'accepted');
+
+                    const folderNames = (memberships || []).map(m => (m.folder_name || '').trim()).filter(Boolean);
+                    if (folderNames.length > 0) {
+                        const orParts = [];
+                        for (const fn of folderNames) {
+                            const esc = fn.replace(/[%_,()]/g, '');
+                            if (esc) {
+                                orParts.push(`pantry_es.ilike.${esc}`);
+                                orParts.push(`pantry_en.ilike.${esc}`);
+                            }
+                        }
+                        if (orParts.length > 0) {
+                            const { data: sfRecs } = await window.supabaseClient
+                                .from('recipes')
+                                .select('id, user_id, name_es, name_en, description_es, description_en, pantry_es, pantry_en, personal_notes, is_favorite, updated_at, is_active')
+                                .eq('is_active', true)
+                                .or(orParts.join(','))
+                                .order('updated_at', { ascending: false })
+                                .limit(500);
+                            for (const r of (sfRecs || [])) {
+                                if (!seenIds.has(r.id)) {
+                                    ownRecipes.push({ ...r, isSharedFolder: true });
+                                    seenIds.add(r.id);
+                                }
+                            }
+                        }
+                    }
+                } catch (sfErr) {
+                    console.warn('⚠️ No se pudieron cargar carpetas compartidas del usuario:', sfErr);
+                }
+
+                this._inspectedUserRecipes = ownRecipes;
+                this._inspectedUser = user;
+                this._inspectedUserFolder = null;
+
+                const sub = sheet.querySelector('#aur-subtitle');
+                if (sub) {
+                    sub.textContent = isEn
+                        ? `Read-only · ${this._inspectedUserRecipes.length} recipes`
+                        : `Solo lectura · ${this._inspectedUserRecipes.length} recetas`;
+                }
+
+                const searchInput = sheet.querySelector('#aur-search-input');
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        this._renderUserRecipesList(sheet, user, e.target.value);
+                    });
+                }
+
+                this._renderUserRecipesList(sheet, user, '');
+            } catch (err) {
+                console.error('❌ Error cargando recetas del usuario:', err);
+                const body = sheet.querySelector('#aur-body');
+                if (body) {
+                    body.innerHTML = `<div style="padding:32px 16px;text-align:center;color:#DC2626;font-size:14px;">${isEn ? 'Could not load recipes.' : 'No se pudieron cargar las recetas.'}</div>`;
+                }
+            }
+        }
+
+        openInspectedFolder(folderName) {
+            const overlay = document.getElementById('admin-user-recipes-overlay');
+            const sheet = overlay?.querySelector('.admin-user-recipes-sheet');
+            if (!sheet || !this._inspectedUser) return;
+            this._inspectedUserFolder = folderName || null;
+            this._aurInRecipeDetail = false;
+            if (folderName) {
+                try { history.pushState({ aurLevel: 'folder', folder: folderName }, ''); } catch (e) {}
+            }
+            const searchInput = sheet.querySelector('#aur-search-input');
+            if (searchInput) searchInput.value = '';
+            this._renderUserRecipesList(sheet, this._inspectedUser, '');
+        }
+
+        _renderUserRecipesList(sheet, user, query = '') {
+            const isEn = this.isEnglish();
+            const body = sheet.querySelector('#aur-body');
+            const backBtn = sheet.querySelector('#aur-back-btn');
+            const closeBtn = sheet.querySelector('#aur-close-btn');
+            const searchWrap = sheet.querySelector('#aur-search-wrap');
+            const titleEl = sheet.querySelector('#aur-title');
+            const subEl = sheet.querySelector('#aur-subtitle');
+            if (!body) return;
+
+            if (closeBtn) closeBtn.style.display = 'flex';
+            const hdrEl = sheet.querySelector('.admin-sheet-header');
+            if (hdrEl) hdrEl.style.background = 'linear-gradient(135deg,#F8FAFC 0%,#ECFDF5 100%)';
+            if (subEl) subEl.style.display = 'block';
+            if (titleEl) { titleEl.style.textAlign = 'left'; titleEl.style.fontSize = '16px'; }
+            body.style.background = '#F8FAFC';
+
+            const escape = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.email;
+            const all = this._inspectedUserRecipes || [];
+            const activeFolder = this._inspectedUserFolder;
+            const q = (query || '').trim().toLowerCase();
+
+            if (searchWrap) searchWrap.style.display = 'block';
+
+            const renderRecipeRow = (r, showFolderBadge = false) => {
+                const name = (isEn ? (r.name_en || r.name_es) : (r.name_es || r.name_en)) || (isEn ? 'Untitled' : 'Sin título');
+                const folder = (r.pantry_es || r.pantry_en || '').trim();
+                return `
+                    <button type="button"
+                        onclick="window.adminUsersManager.openReadOnlyUserRecipe('${r.id}')"
+                        style="width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid #E2E8F0;background:#FFFFFF;cursor:pointer;font-family:inherit;box-sizing:border-box;">
+                        <div style="width:38px;height:38px;border-radius:12px;background:#ECFDF5;color:#059669;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <span class="material-symbols-outlined" style="font-size:20px;">description</span>
+                        </div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:14px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escape(name)}</div>
+                            ${showFolderBadge
+                                ? (folder ? `<div style="font-size:11.5px;color:#059669;font-weight:600;margin-top:2px;">📁 ${escape(folder)}</div>` : `<div style="font-size:11.5px;color:#94A3B8;margin-top:2px;">${isEn ? 'No folder' : 'Sin carpeta'}</div>`)
+                                : ''}
+                        </div>
+                        <span class="material-symbols-outlined" style="color:#94A3B8;font-size:20px;flex-shrink:0;">chevron_right</span>
+                    </button>
+                `;
+            };
+
+            // 1. Dentro de una carpeta específica
+            if (activeFolder) {
+                if (titleEl) titleEl.textContent = activeFolder;
+                if (backBtn) {
+                    backBtn.style.display = 'flex';
+                    backBtn.onclick = () => this.openInspectedFolder(null);
+                }
+                const folderLower = activeFolder.trim().toLowerCase();
+                const inFolder = all.filter(r => {
+                    const f = (r.pantry_es || r.pantry_en || '').trim().toLowerCase();
+                    if (f !== folderLower) return false;
+                    if (!q) return true;
+                    return (r.name_es || '').toLowerCase().includes(q) || (r.name_en || '').toLowerCase().includes(q);
+                });
+                if (subEl) subEl.textContent = isEn ? `Read-only · ${inFolder.length} recipes` : `Solo lectura · ${inFolder.length} ${inFolder.length === 1 ? 'receta' : 'recetas'}`;
+
+                if (inFolder.length === 0) {
+                    body.innerHTML = `<div style="padding:48px 16px;text-align:center;color:#64748B;font-size:14px;font-weight:600;">${isEn ? 'No recipes in this folder' : 'Sin recetas en esta carpeta'}</div>`;
+                    return;
+                }
+                body.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">${inFolder.map(r => renderRecipeRow(r, false)).join('')}</div>`;
+                return;
+            }
+
+            // 2. Raíz del recetario del usuario
+            if (backBtn) backBtn.style.display = 'none';
+            if (titleEl) titleEl.textContent = isEn ? `Recipes · ${fullName}` : `Recetas de ${fullName}`;
+            if (subEl) subEl.textContent = isEn ? `Read-only · ${all.length} recipes` : `Solo lectura · ${all.length} recetas`;
+
+            // Si está buscando, mostrar coincidencias planas con insignia de carpeta
+            if (q) {
+                const matches = all.filter(r =>
+                    (r.name_es || '').toLowerCase().includes(q) ||
+                    (r.name_en || '').toLowerCase().includes(q) ||
+                    (r.pantry_es || '').toLowerCase().includes(q) ||
+                    (r.pantry_en || '').toLowerCase().includes(q)
+                );
+                if (matches.length === 0) {
+                    body.innerHTML = `<div style="padding:48px 16px;text-align:center;color:#64748B;"><span class="material-symbols-outlined" style="font-size:44px;color:#CBD5E1;display:block;margin-bottom:8px;">menu_book</span><div style="font-size:14px;font-weight:600;">${isEn ? 'No recipes found' : 'No se encontraron recetas'}</div></div>`;
+                    return;
+                }
+                body.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">${matches.map(r => renderRecipeRow(r, true)).join('')}</div>`;
+                return;
+            }
+
+            // Agrupar por carpetas y sin carpeta
+            const folderMap = new Map();
+            const rootRecipes = [];
+            for (const r of all) {
+                const folder = (r.pantry_es || r.pantry_en || '').trim();
+                if (folder) {
+                    const key = folder.toLowerCase();
+                    if (!folderMap.has(key)) folderMap.set(key, { name: folder, count: 0, isShared: false });
+                    const entry = folderMap.get(key);
+                    entry.count++;
+                    if (r.isSharedFolder) entry.isShared = true;
+                } else {
+                    rootRecipes.push(r);
+                }
+            }
+
+            const folders = Array.from(folderMap.values()).sort((a, b) => {
+                const aIsStanley = a.name.trim().toLowerCase() === 'stanley';
+                const bIsStanley = b.name.trim().toLowerCase() === 'stanley';
+                if (aIsStanley && !bIsStanley) return -1;
+                if (!aIsStanley && bIsStanley) return 1;
+                return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+            });
+            let html = '';
+
+            if (folders.length > 0) {
+                html += `<div style="font-size:11.5px;font-weight:800;color:#047857;text-transform:uppercase;letter-spacing:0.04em;margin:2px 4px 8px 4px;">${isEn ? 'Folders' : 'Carpetas'} (${folders.length})</div>`;
+                html += `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:${rootRecipes.length > 0 ? '18px' : '0'};">`;
+                html += folders.map(f => {
+                    const safeArg = escape(f.name).replace(/'/g, '&#39;');
+                    return `
+                        <button type="button"
+                            onclick="window.adminUsersManager.openInspectedFolder('${safeArg}')"
+                            style="width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid #BBF7D0;background:#F0FDF4;cursor:pointer;font-family:inherit;box-sizing:border-box;">
+                            <div style="width:40px;height:40px;border-radius:12px;background:#DCFCE7;color:#059669;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <span class="material-symbols-outlined" style="font-size:22px;font-variation-settings:'FILL' 1;">folder</span>
+                            </div>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-size:14.5px;font-weight:700;color:#064E3B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escape(f.name)}</div>
+                                <div style="font-size:12px;color:#047857;font-weight:500;margin-top:2px;">${f.count} ${f.count === 1 ? (isEn ? 'recipe' : 'receta') : (isEn ? 'recipes' : 'recetas')}${f.isShared ? (isEn ? ' · Shared' : ' · Compartida') : ''}</div>
+                            </div>
+                            <span class="material-symbols-outlined" style="color:#059669;font-size:20px;flex-shrink:0;">chevron_right</span>
+                        </button>
+                    `;
+                }).join('');
+                html += `</div>`;
+            }
+
+            if (rootRecipes.length > 0) {
+                html += `<div style="font-size:11.5px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:0.04em;margin:2px 4px 8px 4px;">${isEn ? 'Recipes without folder' : 'Recetas sin carpeta'} (${rootRecipes.length})</div>`;
+                html += `<div style="display:flex;flex-direction:column;gap:8px;">${rootRecipes.map(r => renderRecipeRow(r, false)).join('')}</div>`;
+            }
+
+            if (folders.length === 0 && rootRecipes.length === 0) {
+                html = `<div style="padding:48px 16px;text-align:center;color:#64748B;"><span class="material-symbols-outlined" style="font-size:44px;color:#CBD5E1;display:block;margin-bottom:8px;">menu_book</span><div style="font-size:14px;font-weight:600;">${isEn ? 'No recipes found' : 'No se encontraron recetas'}</div></div>`;
+            }
+
+            body.innerHTML = html;
+        }
+
+        async openReadOnlyUserRecipe(recipeId) {
+            if (!this.isSuperAdmin()) return;
+            const overlay = document.getElementById('admin-user-recipes-overlay');
+            const sheet = overlay?.querySelector('.admin-user-recipes-sheet');
+            const user = this._inspectedUser;
+            const recipe = (this._inspectedUserRecipes || []).find(r => r.id === recipeId);
+            if (!sheet || !user || !recipe) return;
+
+            const isEn = this.isEnglish();
+            const body = sheet.querySelector('#aur-body');
+            const backBtn = sheet.querySelector('#aur-back-btn');
+            const closeBtn = sheet.querySelector('#aur-close-btn');
+            const searchWrap = sheet.querySelector('#aur-search-wrap');
+            const titleEl = sheet.querySelector('#aur-title');
+            const subEl = sheet.querySelector('#aur-subtitle');
+            const escape = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            const recipeName = (isEn ? (recipe.name_en || recipe.name_es) : (recipe.name_es || recipe.name_en)) || 'Sin título';
+            if (titleEl) {
+                titleEl.textContent = recipeName;
+                titleEl.style.textAlign = 'center';
+                titleEl.style.fontSize = '20px';
+            }
+            if (subEl) subEl.style.display = 'none';
+            const hdrEl = sheet.querySelector('.admin-sheet-header');
+            if (hdrEl) hdrEl.style.background = '#FFFFFF';
+            if (searchWrap) searchWrap.style.display = 'none';
+            if (closeBtn) closeBtn.style.display = 'none';
+            this._aurInRecipeDetail = true;
+            try { history.pushState({ aurLevel: 'recipe', recipeId }, ''); } catch (e) {}
+
+            if (backBtn) {
+                backBtn.style.display = 'flex';
+                backBtn.onclick = () => {
+                    this._aurInRecipeDetail = false;
+                    const searchVal = sheet.querySelector('#aur-search-input')?.value || '';
+                    this._renderUserRecipesList(sheet, user, searchVal);
+                };
+            }
+
+            if (body) {
+                body.innerHTML = window.utils && window.utils.getSkeletonHtml ? window.utils.getSkeletonHtml('generic', 1) : '<div style="padding:24px;text-align:center;">Cargando...</div>';
+            }
+
+            try {
+                const [{ data: ingredients }, { data: steps }] = await Promise.all([
+                    window.supabaseClient
+                        .from('ingredients')
+                        .select('id, name_es, name_en, quantity, unit_es, unit_en, order_index')
+                        .eq('recipe_id', recipeId)
+                        .order('order_index', { ascending: true }),
+                    window.supabaseClient
+                        .from('preparation_steps')
+                        .select('id, step_number, instruction_es, instruction_en, time_minutes')
+                        .eq('recipe_id', recipeId)
+                        .order('step_number', { ascending: true })
+                ]);
+
+                this._inspectedRecipeDetail = { recipe, ingredients: ingredients || [], steps: steps || [] };
+                this._inspectedScale = 1;
+
+                // Two-tone title matching recipe-detail.html (first word green, rest black)
+                if (titleEl) {
+                    const words = String(recipeName).trim().split(/\s+/);
+                    const highlightCount = (words.length > 2 && words[0].length <= 2) ? 2 : 1;
+                    const firstWord = escape(words.slice(0, highlightCount).join(' '));
+                    const restWords = escape(words.slice(highlightCount).join(' '));
+                    titleEl.innerHTML = `<span style="color:#10B981;">${firstWord}</span>${restWords ? ` <span style="color:#111827;">${restWords}</span>` : ''}`;
+                }
+
+                const desc = (isEn ? (recipe.description_en || recipe.description_es) : (recipe.description_es || recipe.description_en)) || '';
+                const folder = (recipe.pantry_es || recipe.pantry_en || '').trim();
+
+                const formatQty = (q) => {
+                    if (q === null || q === undefined || q === '' || isNaN(Number(q))) return '';
+                    const scaled = Number(q) * (this._inspectedScale || 1);
+                    return Number.isInteger(scaled) ? String(scaled) : parseFloat(scaled.toFixed(2)).toString();
+                };
+
+                const noSpaceUnits = /^(g|gr|kg|ml|l|oz|lb)$/i;
+                const formatQtyUnit = (qStr, uStr) => {
+                    if (!qStr && !uStr) return '';
+                    if (!qStr) return uStr;
+                    if (!uStr) return qStr;
+                    return noSpaceUnits.test(uStr) ? `${qStr}${uStr}` : `${qStr} ${uStr}`;
+                };
+
+                const renderIngRows = () => (ingredients || []).length > 0
+                    ? ingredients.map(ing => {
+                        const qty = formatQty(ing.quantity);
+                        const unit = ((isEn ? (ing.unit_en || ing.unit_es) : (ing.unit_es || ing.unit_en)) || '').trim();
+                        const name = ((isEn ? (ing.name_en || ing.name_es) : (ing.name_es || ing.name_en)) || '').trim();
+                        const qtyUnit = formatQtyUnit(qty, unit);
+                        return `
+                            <div style="display:flex;align-items:center;gap:14px;padding:12px 0;cursor:pointer;" onclick="const c=this.querySelector('.aur-check-ring');const on=c.dataset.checked==='1';c.dataset.checked=on?'0':'1';c.style.background=on?'#F8FAFC':'#10B981';c.style.borderColor=on?'#A7F3D0':'#10B981';c.innerHTML=on?'':'<span class=\\'material-symbols-outlined\\' style=\\'font-size:18px;color:#fff;font-weight:700;\\'>check</span>';this.querySelector('.aur-ing-text').style.opacity=on?'1':'0.45';this.querySelector('.aur-ing-text').style.textDecoration=on?'none':'line-through';">
+                                <div class="aur-check-ring" data-checked="0" style="width:34px;height:34px;border-radius:50%;border:2.5px solid #A7F3D0;background:#F8FAFC;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.18s ease;"></div>
+                                <div class="aur-ing-text" style="font-size:16px;color:#111827;line-height:1.35;transition:opacity 0.18s ease;">
+                                    ${qtyUnit ? `<strong class="aur-qty-val" data-base="${ing.quantity ?? ''}" data-unit="${escape(unit)}" style="color:#10B981;font-weight:800;margin-right:6px;">${escape(qtyUnit)}</strong>` : ''}<span>${escape(name)}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<div style="font-size:14px;color:#94A3B8;padding:8px 0;">${isEn ? 'No ingredients' : 'Sin ingredientes registrados'}</div>`;
+
+                const stepsHtml = (steps || []).length > 0
+                    ? steps.map((st, idx) => {
+                        const text = (isEn ? (st.instruction_en || st.instruction_es) : (st.instruction_es || st.instruction_en)) || '';
+                        return `<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #F1F5F9;"><div style="width:28px;height:28px;border-radius:50%;background:#ECFDF5;color:#059669;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${st.step_number || idx + 1}</div><div style="font-size:15px;color:#1E293B;line-height:1.5;flex:1;">${escape(text)}</div></div>`;
+                    }).join('')
+                    : `<div style="font-size:14px;color:#94A3B8;">${isEn ? 'No preparation steps' : 'Sin pasos de preparación'}</div>`;
+
+                body.style.background = '#FFFFFF';
+                body.innerHTML = `
+                    <div style="display:flex;flex-direction:column;gap:20px;padding:4px 2px 16px 2px;">
+                        <!-- Selector de porciones estilo recipe-detail -->
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 14px 0;border-bottom:1px solid #F1F5F9;">
+                            <div>
+                                <div style="font-size:11.5px;font-weight:800;letter-spacing:0.04em;color:#111827;text-transform:uppercase;">${isEn ? 'Select Servings' : 'Seleccionar Porciones'}</div>
+                                <div id="aur-scale-label" style="font-size:12px;color:#64748B;font-weight:600;margin-top:2px;">${isEn ? 'Original recipe' : 'Receta original'}</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;background:#F0FDF4;padding:5px 6px;border-radius:9999px;">
+                                <button type="button" id="aur-scale-dec" style="width:32px;height:32px;border-radius:50%;border:none;background:#E55B43;color:#FFFFFF;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">−</button>
+                                <span id="aur-scale-val" style="min-width:22px;text-align:center;font-size:18px;font-weight:800;color:#111827;">1</span>
+                                <button type="button" id="aur-scale-inc" style="width:32px;height:32px;border-radius:50%;border:none;background:#10B981;color:#FFFFFF;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">+</button>
+                            </div>
+                        </div>
+
+                        ${desc ? `
+                            <div>
+                                <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#111827;margin-bottom:10px;">
+                                    <span class="material-symbols-outlined" style="font-size:20px;color:#475569;">description</span>
+                                    <span>${isEn ? 'Description' : 'Descripción'}</span>
+                                </div>
+                                <div style="font-size:15px;color:#475569;line-height:1.5;">${escape(desc)}</div>
+                            </div>
+                        ` : ''}
+
+                        <div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                                <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#111827;">
+                                    <span class="material-symbols-outlined" style="font-size:20px;color:#475569;">grocery</span>
+                                    <span>${isEn ? 'Ingredients' : 'Ingredientes'}</span>
+                                </div>
+                                ${folder ? `<span style="font-size:11.5px;font-weight:700;color:#047857;background:#ECFDF5;padding:3px 10px;border-radius:9999px;">📁 ${escape(folder)}</span>` : ''}
+                            </div>
+                            <div>${renderIngRows()}</div>
+                        </div>
+
+                        ${(steps || []).length > 0 ? `
+                            <div>
+                                <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#111827;margin-bottom:8px;">
+                                    <span class="material-symbols-outlined" style="font-size:20px;color:#475569;">format_list_numbered</span>
+                                    <span>${isEn ? 'Preparation' : 'Preparación'}</span>
+                                </div>
+                                <div>${stepsHtml}</div>
+                            </div>
+                        ` : ''}
+
+                        <button type="button" id="aur-copy-btn"
+                            onclick="window.adminUsersManager.copyUserRecipeToAdmin()"
+                            style="width:100%;height:46px;border-radius:9999px;border:none;background:var(--primary, #10B981);color:#FFFFFF;font-size:14.5px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 14px rgba(16,185,129,0.28);margin-top:8px;">
+                            <span class="material-symbols-outlined" style="font-size:19px;">content_copy</span>
+                            <span>${isEn ? 'Copy to my recipes' : 'Copiar a mi recetario'}</span>
+                        </button>
+                    </div>
+                `;
+
+                const applyScale = (nextScale) => {
+                    this._inspectedScale = Math.max(0.25, Math.min(10, nextScale));
+                    const valEl = body.querySelector('#aur-scale-val');
+                    const lblEl = body.querySelector('#aur-scale-label');
+                    if (valEl) {
+                        valEl.textContent = this._inspectedScale < 1
+                            ? `÷${Math.round(1 / this._inspectedScale)}`
+                            : (Number.isInteger(this._inspectedScale) ? String(this._inspectedScale) : this._inspectedScale.toFixed(2));
+                        valEl.style.color = this._inspectedScale < 1 ? '#E55B43' : (this._inspectedScale > 1 ? '#10B981' : '#111827');
+                    }
+                    if (lblEl) {
+                        lblEl.textContent = this._inspectedScale === 1
+                            ? (isEn ? 'Original recipe' : 'Receta original')
+                            : (this._inspectedScale > 1 ? `×${this._inspectedScale}` : `÷${Math.round(1 / this._inspectedScale)}`);
+                    }
+                    body.querySelectorAll('.aur-qty-val').forEach(el => {
+                        const base = el.getAttribute('data-base');
+                        const unit = el.getAttribute('data-unit') || '';
+                        const qStr = formatQty(base);
+                        el.textContent = formatQtyUnit(qStr, unit);
+                    });
+                };
+                body.querySelector('#aur-scale-dec')?.addEventListener('click', () => {
+                    const s = this._inspectedScale;
+                    applyScale(s > 1 ? s - 1 : (s === 1 ? 0.5 : (s === 0.5 ? 0.25 : 0.25)));
+                });
+                body.querySelector('#aur-scale-inc')?.addEventListener('click', () => {
+                    const s = this._inspectedScale;
+                    applyScale(s < 0.5 ? 0.5 : (s < 1 ? 1 : s + 1));
+                });
+            } catch (err) {
+                console.error('❌ Error cargando detalle de receta:', err);
+                if (body) {
+                    body.innerHTML = `<div style="padding:32px 16px;text-align:center;color:#DC2626;font-size:14px;">${isEn ? 'Could not load recipe details.' : 'No se pudo cargar el detalle de la receta.'}</div>`;
+                }
+            }
+        }
+
+        async copyUserRecipeToAdmin() {
+            if (!this.isSuperAdmin() || !this._inspectedRecipeDetail || !window.supabaseClient) return;
+            const myId = window.authManager?.currentUser?.id;
+            if (!myId) return;
+            const isEn = this.isEnglish();
+            const btn = document.getElementById('aur-copy-btn');
+            if (btn) btn.disabled = true;
+
+            try {
+                const { recipe, ingredients, steps } = this._inspectedRecipeDetail;
+                const { data: inserted, error: recErr } = await window.supabaseClient
+                    .from('recipes')
+                    .insert([{
+                        user_id: myId,
+                        name_es: recipe.name_es || recipe.name_en || 'Receta copiada',
+                        name_en: recipe.name_en || null,
+                        description_es: recipe.description_es || null,
+                        description_en: recipe.description_en || null,
+                        pantry_es: '',
+                        pantry_en: '',
+                        personal_notes: recipe.personal_notes || null,
+                        is_active: true
+                    }])
+                    .select('id')
+                    .single();
+                if (recErr) throw recErr;
+
+                if (ingredients.length > 0) {
+                    await window.supabaseClient.from('ingredients').insert(
+                        ingredients.map((ing, i) => ({
+                            recipe_id: inserted.id,
+                            name_es: ing.name_es || null,
+                            name_en: ing.name_en || null,
+                            quantity: ing.quantity ?? null,
+                            unit_es: ing.unit_es || null,
+                            unit_en: ing.unit_en || null,
+                            order_index: ing.order_index ?? i
+                        }))
+                    );
+                }
+                if (steps.length > 0) {
+                    await window.supabaseClient.from('preparation_steps').insert(
+                        steps.map((st, i) => ({
+                            recipe_id: inserted.id,
+                            step_number: st.step_number ?? (i + 1),
+                            instruction_es: st.instruction_es || null,
+                            instruction_en: st.instruction_en || null,
+                            time_minutes: st.time_minutes ?? null
+                        }))
+                    );
+                }
+
+                const rName = (recipe.name_es || recipe.name_en || '').trim();
+                this.notify(
+                    isEn
+                        ? `Copied <span style="color:var(--primary-dark,#047857);font-weight:700;">${rName}</span> to your recipes`
+                        : `Receta <span style="color:var(--primary-dark,#047857);font-weight:700;">${rName}</span> copiada a tu recetario`,
+                    'success',
+                    3200
+                );
+            } catch (err) {
+                console.error('❌ Error copiando receta:', err);
+                this.notify(isEn ? 'Could not copy recipe' : 'No se pudo copiar la receta', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
     }

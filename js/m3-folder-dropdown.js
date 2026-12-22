@@ -29,6 +29,31 @@ window.initM3FolderDropdown = function (options) {
 
     let foldersList = [];
     let currentSelectedValue = select.value || '';
+    const sharedFolderStatus = new Map();
+
+    async function loadSharedFolderBadges() {
+        if (!window.supabaseClient) return;
+        try {
+            const { data, error } = await window.supabaseClient
+                .from('shared_folder_members')
+                .select('folder_name, user_id, status')
+                .eq('status', 'accepted');
+            if (error || !Array.isArray(data)) return;
+            sharedFolderStatus.clear();
+            const countsByFolder = new Map();
+            data.forEach(row => {
+                const key = (row.folder_name || '').trim().toLowerCase();
+                if (!key) return;
+                if (!countsByFolder.has(key)) countsByFolder.set(key, new Set());
+                countsByFolder.get(key).add(row.user_id);
+            });
+            countsByFolder.forEach((usersSet, key) => {
+                sharedFolderStatus.set(key, usersSet.size);
+            });
+            renderItems();
+        } catch (e) {}
+    }
+    loadSharedFolderBadges();
 
     function getRecipeCounts() {
         const countMap = new Map();
@@ -85,12 +110,17 @@ window.initM3FolderDropdown = function (options) {
 
         // 2. Carpetas existentes
         const counts = getRecipeCounts();
+        const sharedLabel = isEn ? 'Shared' : 'Compartida';
         foldersList.forEach(folder => {
             const isSelected = currentSelectedValue.toLowerCase() === folder.toLowerCase();
             const count = counts.get(folder.toLowerCase()) || 0;
             const countLabel = count > 0 
                 ? `${count} ${count === 1 ? (isEn ? 'recipe' : 'receta') : (isEn ? 'recipes' : 'recetas')}`
                 : (isEn ? 'Folder' : 'Carpeta');
+            const memberCount = sharedFolderStatus.get(folder.trim().toLowerCase()) || 0;
+            const isShared = memberCount >= 2;
+            const badgeText = isShared ? sharedLabel : soloTu;
+            const badgeStyle = isShared ? 'color: #047857; font-weight: 700;' : '';
 
             html += `
                 <div class="m3-folder-option-item ${isSelected ? 'is-selected' : ''}" data-value="${folder}">
@@ -102,26 +132,27 @@ window.initM3FolderDropdown = function (options) {
                         </div>
                     </div>
                     <div class="m3-folder-option-right">
-                        <span class="m3-folder-option-badge">${soloTu}</span>
+                        <span class="m3-folder-option-badge" style="${badgeStyle}">${badgeText}</span>
                         <span class="material-symbols-outlined m3-folder-check-icon">check</span>
                     </div>
                 </div>
             `;
         });
 
-        // 3. Separador y Crear Nueva Carpeta
+        // 3. Footer fijo: Crear carpeta siempre visible abajo
         html += `
-            <div class="m3-folder-divider"></div>
-            <div class="m3-folder-option-item m3-folder-option-create" data-value="__NEW__">
-                <div class="m3-folder-option-content">
-                    <span class="material-symbols-outlined m3-folder-option-icon" style="color: #10B981; font-variation-settings: 'FILL' 1;">create_new_folder</span>
-                    <div class="m3-folder-option-text-group">
-                        <span class="m3-folder-option-name">${isEn ? 'Crear nueva carpeta...' : 'Crear nueva carpeta...'}</span>
-                        <span class="m3-folder-option-sub">${isEn ? 'Custom folder' : 'Carpeta personalizada'}</span>
+            <div class="m3-folder-sticky-create">
+                <div class="m3-folder-option-item m3-folder-option-create" data-value="__NEW__">
+                    <div class="m3-folder-option-content">
+                        <span class="material-symbols-outlined m3-folder-option-icon" style="color: #10B981; font-variation-settings: 'FILL' 1;">create_new_folder</span>
+                        <div class="m3-folder-option-text-group">
+                            <span class="m3-folder-option-name">${isEn ? 'Create folder' : 'Crear carpeta'}</span>
+                            <span class="m3-folder-option-sub">${isEn ? 'Custom folder' : 'Carpeta personalizada'}</span>
+                        </div>
                     </div>
-                </div>
-                <div class="m3-folder-option-right">
-                    <span class="material-symbols-outlined m3-folder-check-icon">check</span>
+                    <div class="m3-folder-option-right">
+                        <span class="material-symbols-outlined m3-folder-check-icon">check</span>
+                    </div>
                 </div>
             </div>
         `;
@@ -183,19 +214,40 @@ window.initM3FolderDropdown = function (options) {
         }
     }
 
+    let sheetBackdrop = null;
+    const originalParent = menu.parentNode;
+    const originalNextSibling = menu.nextSibling;
+
     function openMenu() {
         wrapper.classList.add('is-open');
         menu.classList.remove('hidden');
         trigger.setAttribute('aria-expanded', 'true');
-        setTimeout(() => {
-            wrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 50);
+        if (window.innerWidth <= 768) {
+            if (sheetBackdrop) sheetBackdrop.remove();
+            sheetBackdrop = document.createElement('div');
+            sheetBackdrop.className = 'm3-folder-sheet-backdrop';
+            sheetBackdrop.addEventListener('click', closeMenu);
+            document.body.appendChild(sheetBackdrop);
+            // Portal al body para evitar stacking context que lo deje detrás del backdrop
+            document.body.appendChild(menu);
+        } else {
+            setTimeout(() => {
+                wrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 50);
+        }
     }
 
     function closeMenu() {
         wrapper.classList.remove('is-open');
         menu.classList.add('hidden');
         trigger.setAttribute('aria-expanded', 'false');
+        if (sheetBackdrop) {
+            sheetBackdrop.remove();
+            sheetBackdrop = null;
+        }
+        if (menu.parentNode === document.body && originalParent) {
+            originalParent.insertBefore(menu, originalNextSibling);
+        }
     }
 
     function toggleMenu() {
